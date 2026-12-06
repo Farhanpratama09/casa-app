@@ -9,7 +9,7 @@ import {
 } from '../utils/tauriBridge';
 
 const DEFAULT_STATUS: UpdateNotificationStatus = {
-  currentVersion: '2.5.1',
+  currentVersion: '2.6.0',
   latestVersion: null,
   releaseUrl: null,
   releaseNotes: null,

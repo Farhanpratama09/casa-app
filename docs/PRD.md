@@ -1,4 +1,4 @@
-# Product Requirements Document (PRD) — CASA `v2.5.0`
+# Product Requirements Document (PRD) — CASA `v2.6.0`
 
 **CASA — Dynamic Rabbit Island for Windows** (`com.farhanpratama.casa`)  
 Ambient Desktop Notch, Media Companion & Hardware Telemetry Island (Tauri v2 + Rust + React 19 + TypeScript + Vite)  
@@ -8,7 +8,7 @@ Ambient Desktop Notch, Media Companion & Hardware Telemetry Island (Tauri v2 + R
 
 ## 1. Identitas & Filosofi Produk
 - **Nama Produk:** CASA (*Dynamic Rabbit Island for Windows*)
-- **Versi Acuan:** `2.5.0` (tersinkron di [package.json](../package.json), [Cargo.toml](../src-tauri/Cargo.toml), [tauri.conf.json](../src-tauri/tauri.conf.json), sidebar Settings, dan [docs/index.html](./index.html))
+- **Versi Acuan:** `2.6.0` (tersinkron di [package.json](../package.json), [Cargo.toml](../src-tauri/Cargo.toml), [tauri.conf.json](../src-tauri/tauri.conf.json), sidebar Settings, dan [docs/index.html](./index.html))
 - **Konsep Inti:** Kapsul *top-flush Dynamic Island* berlatar OLED hitam murni (`#000000`) di tepi atas monitor Windows 10/11 yang hening (*non-intrusive*, `WS_EX_NOACTIVATE`), menyatukan pemutar musik & lirik sinkron milidetik, *Focus Timer & To-Do Ring*, kontrol cepat sistem, *Drag & Drop Shelf*, dan ekspresi maskot **Obsidian Bunny** (`× ♥`).
 
 ---
@@ -68,8 +68,13 @@ Ambient Desktop Notch, Media Companion & Hardware Telemetry Island (Tauri v2 + R
 - **Navigasi 7-Tab Pil Kaca Gelap (`Mode6TopNav.tsx`, `Mode6ControlCenterView.tsx`):** Tab `Kontrol` paling kanan (`Musik → Focus → Drop → (Ibadah) → (Calc) → (Jadwal) → Kontrol`), pil kaca gelap dengan ikon menyala semantik (`#FFFFFF` di `monochrome`), toggle cepat `Ibadah` (`#10B981`), `Calc` (`#FB923C`), `Jadwal` (`#FB7185`), serta Wi-Fi Adaptif (`WPA3`/`WPA2`/`WPA`/`Open`, zero-fill memori PSK, auto-rollback `WlanDeleteProfile`, `802.1X` redirect, dan deteksi *Captive Portal*).
 
 ### 2.7 Kalender Bulanan, Smart Reminders `<= 5m` & Smart Audio (`v2.5.0`)
-- **Kalender Lokal Zero-Churn (`src/features/calendar/`, `560×216 px`):** Agenda lokal (`casa_reminders_v1`, batas `50`), pengulangan `Sekali | Harian | Sen–Jum`, tombol kontekstual `Hari Ini`, dan `0` timer latar saat kosong/nonaktif.
-- **Heads-Up `<= 5m` Pill Satelit & `T-0` (`CasaIsland.tsx`, `Mode6TopNav.tsx`):** Pill satelit kanan terpisah `<= 168×36 px` saat *Idle* dan chip header saat *Expanded*; banner `T-0` (`◉ ♥`, `Snooze 5m`, `Dismiss`), bypass `--autoplay-policy=no-user-gesture-required`, chime native Rust `PlaySoundW` (`0.85` peak, fallback Web Audio `0.85` + `await ctx.resume()`), Core Audio multi-endpoint `12%` ducking / `100%` sesi CASA (aman `RPC_E_CHANGED_MODE`), serta Adzan auto-pause/resume SMTC eksplisit.
+- **Kalender Lokal Zero-Churn (`src/features/calendar/`, `576×228 px`):** Agenda lokal (`casa_reminders_v1`, batas `50`), pengulangan `Sekali | Harian | Sen–Jum`, tombol kontekstual `Hari Ini`, dan `0` timer latar saat kosong/nonaktif.
+- **Heads-Up `<= 5m` Pill Satelit & `T-0` (`CasaIsland.tsx`, `Mode6TopNav.tsx`):** Pill satelit kanan terpisah `<= 172×38 px` saat *Idle* dan chip header saat *Expanded*; banner `T-0` (`◉ ♥`, `Snooze 5m`, `Dismiss`), bypass `--autoplay-policy=no-user-gesture-required`, chime native Rust `PlaySoundW` (`0.85` peak, fallback Web Audio `0.85` + `await ctx.resume()`), Core Audio multi-endpoint `12%` ducking / `100%` sesi CASA (aman `RPC_E_CHANGED_MODE`), serta Adzan auto-pause/resume SMTC eksplisit.
+
+### 2.8 Fondasi Visual, Tipografi Lokal, Kontrol Modul & Quick Minimize (`v2.6.0` — Pra-Rilis)
+- **Tipografi Offline Montserrat + Poppins (`@fontsource/*` + `docs/fonts/*.woff2`):** 100% lokal patuh CSP `font-src 'self' data:;` (`font-display` Montserrat dengan `.tabular-nums` untuk judul/jam/timer/angka, `font-sans` Poppins untuk teks isi & label, `font-mono` JetBrains Mono untuk ekspresi/IP/`<kbd>`), dengan floor keterbacaan `>= 10px` (isi) / `>= 9.5px` (badge uppercase).
+- **Geometri Konsentris, Hairline Border & Spring Physics (`islandLayoutState.ts`, `CasaIsland.tsx`):** Tinggi *Idle* `42px` (hitbox `44px`, radius `18px`), *Focus Hover Peek* `436×92px` (radius `22px`), Mode 6 `206–228px` (radius konsentris `26px` serasi dengan padding `14px` & kartu `12px`), hairline border adaptif tema (`--casa-capsule-border` di `CASA_THEME_PALETTES`, nol bocor warna di Pure Monochrome), serta transisi Framer Motion `spring` terkalibrasi (kenyal pada expand, *critically damped* pada collapse/Y) sinkron dengan 50Hz multi-rect hitbox.
+- **Sakelar Modul Aktif, Slot Kontrol Cepat, Quick Minimize & Legenda Kontrol (`useSettingsStore.ts`, `DesktopSettingsWindow.tsx`, `lib.rs`):** Sakelar On/Off per modul (`enabledModules`, minimal 1 aktif) yang menghentikan polling frontend (`MediaSkill`, `timerSkill`, Connect HP) & memarkir daemon Rust (`set_module_daemon_flags`), pilihan 2–4 slot `quickControlSlots` untuk Control Center ber-header bersih `KONTROL`, pintasan **Quick Minimize** dinamis non-fokus (`update_global_shortcut`, default `Ctrl+Alt+Space`, `expanded/idle ↔ tucked 4px`), kartu 2-kolom **Panduan Kontrol & Pintasan** ala game (keycap `<kbd>` dinamis & badge mouse adaptif `CASA_THEME_PALETTES`), serta copywriting Settings berbahasa Indonesia penuh yang ramah awam.
 
 ---
 

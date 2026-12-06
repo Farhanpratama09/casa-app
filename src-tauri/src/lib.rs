@@ -18,7 +18,72 @@ mod system_hardware;
 mod system_stats;
 mod update_monitor;
 
-static SHORTCUT_ALT_SPACE_REGISTERED: AtomicBool = AtomicBool::new(false);
+static SHORTCUT_REGISTERED: AtomicBool = AtomicBool::new(false);
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ShortcutUpdateResult {
+    registered: bool,
+    accelerator: String,
+    reason: Option<String>,
+}
+
+#[cfg(desktop)]
+fn parse_shortcut_accelerator(
+    accel: &str,
+) -> Result<tauri_plugin_global_shortcut::Shortcut, String> {
+    use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
+
+    let mut mods = Modifiers::empty();
+    let mut key_code: Option<Code> = None;
+
+    for raw_part in accel.split('+') {
+        let part = raw_part.trim();
+        if part.is_empty() {
+            continue;
+        }
+        match part.to_ascii_lowercase().as_str() {
+            "ctrl" | "control" => mods |= Modifiers::CONTROL,
+            "alt" => mods |= Modifiers::ALT,
+            "shift" => mods |= Modifiers::SHIFT,
+            "super" | "meta" | "win" => mods |= Modifiers::SUPER,
+            "space" => key_code = Some(Code::Space),
+            "a" => key_code = Some(Code::KeyA),
+            "b" => key_code = Some(Code::KeyB),
+            "c" => key_code = Some(Code::KeyC),
+            "d" => key_code = Some(Code::KeyD),
+            "e" => key_code = Some(Code::KeyE),
+            "f" => key_code = Some(Code::KeyF),
+            "g" => key_code = Some(Code::KeyG),
+            "h" => key_code = Some(Code::KeyH),
+            "i" => key_code = Some(Code::KeyI),
+            "j" => key_code = Some(Code::KeyJ),
+            "k" => key_code = Some(Code::KeyK),
+            "l" => key_code = Some(Code::KeyL),
+            "m" => key_code = Some(Code::KeyM),
+            "n" => key_code = Some(Code::KeyN),
+            "o" => key_code = Some(Code::KeyO),
+            "p" => key_code = Some(Code::KeyP),
+            "q" => key_code = Some(Code::KeyQ),
+            "r" => key_code = Some(Code::KeyR),
+            "s" => key_code = Some(Code::KeyS),
+            "t" => key_code = Some(Code::KeyT),
+            "u" => key_code = Some(Code::KeyU),
+            "v" => key_code = Some(Code::KeyV),
+            "w" => key_code = Some(Code::KeyW),
+            "x" => key_code = Some(Code::KeyX),
+            "y" => key_code = Some(Code::KeyY),
+            "z" => key_code = Some(Code::KeyZ),
+            other => {
+                return Err(format!("Tombol pintasan tidak didukung: {}", other));
+            }
+        }
+    }
+
+    let code = key_code.ok_or_else(|| "Kombinasi pintasan belum memiliki tombol utama".to_string())?;
+    let opt_mods = if mods.is_empty() { None } else { Some(mods) };
+    Ok(Shortcut::new(opt_mods, code))
+}
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -136,7 +201,81 @@ fn set_window_visibility(window: tauri::WebviewWindow, visible: bool) {
 
 #[tauri::command]
 fn get_global_shortcut_status() -> bool {
-    SHORTCUT_ALT_SPACE_REGISTERED.load(Ordering::Relaxed)
+    SHORTCUT_REGISTERED.load(Ordering::Relaxed)
+}
+
+#[tauri::command]
+fn update_global_shortcut(
+    app: tauri::AppHandle,
+    enabled: bool,
+    accelerator: String,
+) -> ShortcutUpdateResult {
+    let trimmed = accelerator.trim().to_string();
+    #[cfg(desktop)]
+    {
+        use tauri_plugin_global_shortcut::GlobalShortcutExt;
+        let _ = app.global_shortcut().unregister_all();
+
+        if !enabled {
+            SHORTCUT_REGISTERED.store(false, Ordering::Relaxed);
+            return ShortcutUpdateResult {
+                registered: false,
+                accelerator: trimmed,
+                reason: None,
+            };
+        }
+
+        let target = if trimmed.is_empty() {
+            "Ctrl+Alt+Space".to_string()
+        } else {
+            trimmed
+        };
+
+        match parse_shortcut_accelerator(&target) {
+            Ok(shortcut) => match app.global_shortcut().register(shortcut) {
+                Ok(()) => {
+                    SHORTCUT_REGISTERED.store(true, Ordering::Relaxed);
+                    ShortcutUpdateResult {
+                        registered: true,
+                        accelerator: target,
+                        reason: None,
+                    }
+                }
+                Err(err) => {
+                    SHORTCUT_REGISTERED.store(false, Ordering::Relaxed);
+                    ShortcutUpdateResult {
+                        registered: false,
+                        accelerator: target,
+                        reason: Some(format!("Bentrok dengan aplikasi lain ({})", err)),
+                    }
+                }
+            },
+            Err(err) => {
+                SHORTCUT_REGISTERED.store(false, Ordering::Relaxed);
+                ShortcutUpdateResult {
+                    registered: false,
+                    accelerator: target,
+                    reason: Some(err),
+                }
+            }
+        }
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        let _ = enabled;
+        ShortcutUpdateResult {
+            registered: false,
+            accelerator: trimmed,
+            reason: Some("Tidak didukung di platform ini".to_string()),
+        }
+    }
+}
+
+#[tauri::command]
+fn set_module_daemon_flags(music_enabled: bool, hardware_enabled: bool) {
+    media::windows_media::set_music_daemon_enabled(music_enabled);
+    system_hardware::set_hardware_daemon_enabled(hardware_enabled);
 }
 
 #[tauri::command]
@@ -313,9 +452,11 @@ fn bring_window_to_foreground(window: &tauri::WebviewWindow, restore_if_minimize
 fn normalize_settings_section(section: Option<&str>) -> Option<&'static str> {
     match section.map(str::trim) {
         Some("appearance") => Some("appearance"),
-        Some("behavior") => Some("behavior"),
+        Some("modules") => Some("modules"),
+        Some("shortcuts") | Some("behavior") => Some("shortcuts"),
         Some("audio") => Some("audio"),
         Some("ibadah") => Some("ibadah"),
+        Some("controls") => Some("controls"),
         Some("system") => Some("system"),
         _ => None,
     }
@@ -516,17 +657,17 @@ pub fn run() {
                 }
             }
 
-            // Register Global Shortcut Alt+Space safely (warn without panicking on third-party conflict)
+            // Register Dynamic Global Quick-Minimize Shortcut (default Ctrl+Alt+Space; synced at runtime via update_global_shortcut)
             #[cfg(desktop)]
             {
                 use tauri_plugin_global_shortcut::{
                     Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState,
                 };
-                let alt_space = Shortcut::new(Some(Modifiers::ALT), Code::Space);
+                let default_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::Space);
                 match app.handle().plugin(
                     tauri_plugin_global_shortcut::Builder::new()
-                        .with_handler(move |app_handle, shortcut, event| {
-                            if event.state == ShortcutState::Pressed && shortcut == &alt_space {
+                        .with_handler(move |app_handle, _shortcut, event| {
+                            if event.state == ShortcutState::Pressed {
                                 if let Some(main_win) = app_handle.get_webview_window("main") {
                                     let _ = main_win.emit("casa://toggle-island", ());
                                 } else {
@@ -536,21 +677,21 @@ pub fn run() {
                         })
                         .build(),
                 ) {
-                    Ok(()) => match app.global_shortcut().register(alt_space) {
+                    Ok(()) => match app.global_shortcut().register(default_shortcut) {
                         Ok(()) => {
-                            SHORTCUT_ALT_SPACE_REGISTERED.store(true, Ordering::Relaxed);
-                            println!("[CASA] Global shortcut Alt+Space registered successfully");
+                            SHORTCUT_REGISTERED.store(true, Ordering::Relaxed);
+                            println!("[CASA] Global shortcut Ctrl+Alt+Space registered successfully");
                         }
                         Err(err) => {
-                            SHORTCUT_ALT_SPACE_REGISTERED.store(false, Ordering::Relaxed);
+                            SHORTCUT_REGISTERED.store(false, Ordering::Relaxed);
                             eprintln!(
-                                "[CASA WARN] Failed to register Alt+Space global shortcut (possible conflict): {}",
+                                "[CASA WARN] Failed to register default Ctrl+Alt+Space global shortcut (possible conflict): {}",
                                 err
                             );
                         }
                     },
                     Err(err) => {
-                        SHORTCUT_ALT_SPACE_REGISTERED.store(false, Ordering::Relaxed);
+                        SHORTCUT_REGISTERED.store(false, Ordering::Relaxed);
                         eprintln!(
                             "[CASA WARN] Failed to initialize global-shortcut plugin: {}",
                             err
@@ -704,6 +845,8 @@ pub fn run() {
             align_window_top,
             set_window_visibility,
             get_global_shortcut_status,
+            update_global_shortcut,
+            set_module_daemon_flags,
             get_autostart_enabled,
             set_autostart_enabled,
             check_app_update,

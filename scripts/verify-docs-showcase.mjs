@@ -13,13 +13,14 @@ import puppeteer from 'puppeteer-core';
 
 const DOCS_DIR = path.resolve('docs');
 const EXE_BUNDLE_PATH = path.resolve(
-  'src-tauri/target/release/bundle/nsis/CASA_2.5.1_x64-setup.exe'
+  'src-tauri/target/release/bundle/nsis/CASA_2.6.0_x64-setup.exe'
 );
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'application/javascript; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
   '.xml': 'application/xml; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
 };
@@ -130,18 +131,18 @@ async function main() {
           contentType: 'application/json',
           body: JSON.stringify([
             {
-              tag_name: 'v2.5.1',
+              tag_name: 'v2.6.0',
               assets: [
                 {
-                  name: 'CASA_2.5.1_x64-setup.exe',
-                  size: 4949802,
+                  name: 'CASA_2.6.0_x64-setup.exe',
+                  size: 5191200,
                   download_count: 8,
                   browser_download_url:
-                    'https://github.com/Farhanpratama09/casa-app/releases/download/v2.5.1/CASA_2.5.1_x64-setup.exe',
+                    'https://github.com/Farhanpratama09/casa-app/releases/download/v2.6.0/CASA_2.6.0_x64-setup.exe',
                 },
-                { name: 'CASA_2.5.1_x64-setup.exe.sig', size: 432, download_count: 90 },
-                { name: 'CASA_2.5.1_x64_en-US.msi', size: 5947392, download_count: 3 },
-                { name: 'CASA_2.5.1_x64_en-US.msi.sig', size: 432, download_count: 45 },
+                { name: 'CASA_2.6.0_x64-setup.exe.sig', size: 432, download_count: 90 },
+                { name: 'CASA_2.6.0_x64_en-US.msi', size: 6189056, download_count: 3 },
+                { name: 'CASA_2.6.0_x64_en-US.msi.sig', size: 432, download_count: 45 },
                 { name: 'latest.json', size: 1200, download_count: 500 },
               ],
             },
@@ -222,14 +223,14 @@ async function main() {
       `Hero clean without download button (${layoutAudit.heroButtons}) & Replay Intro inside monitor`
     );
     check(
-      layoutAudit.hasConcaveShoulders && layoutAudit.capsuleHeight === 39,
+      layoutAudit.hasConcaveShoulders && layoutAudit.capsuleHeight === 42,
       `1:1 Island anatomy matches src/ (2 concave shoulders, height=${layoutAudit.capsuleHeight}px)`
     );
     check(
       layoutAudit.hasPrimaryExe &&
         layoutAudit.primaryLabelText === 'Download CASA for Windows' &&
-        layoutAudit.dlSizeText.startsWith('v2.5.1 · NSIS Setup (.exe) ·') &&
-        layoutAudit.primaryHref.includes('CASA_2.5.1_x64-setup.exe') &&
+        layoutAudit.dlSizeText.startsWith('v2.6.0 · NSIS Setup (.exe) ·') &&
+        layoutAudit.primaryHref.includes('CASA_2.6.0_x64-setup.exe') &&
         layoutAudit.shaClosedInitially &&
         layoutAudit.shaSummaryText === 'Verify SHA-256 checksum' &&
         /^[0-9A-F]{64}$/.test(layoutAudit.shaText) &&
@@ -914,26 +915,61 @@ async function main() {
       satText: document.getElementById('vm-reminder-sat-mins')?.textContent?.trim() || '',
     }));
 
-    // Toggle Jadwal quick chip in Control Center off/on & verify aligned Control Center chip colors
+    // Verify v2.6.0 Control Center header (KONTROL + pure-icon 24x20px bar + < > pagination when >3 active modules) & 26px radius
     await page.click('#vm-notch-capsule');
     await new Promise((r) => setTimeout(r, 120));
     await page.click('[data-m6-tab="hud"]');
     await new Promise((r) => setTimeout(r, 120));
-    const ccChipColors = await page.evaluate(() => ({
-      ibadah: window.getComputedStyle(document.getElementById('vm-cc-toggle-ibadah')).color,
-      calc: window.getComputedStyle(document.getElementById('vm-cc-toggle-calc')).color,
-      calendar: window.getComputedStyle(document.getElementById('vm-cc-toggle-calendar')).color,
+    const ccHeaderPage1 = await page.evaluate(() => {
+      const cap = document.getElementById('vm-notch-capsule');
+      const cs = cap ? window.getComputedStyle(cap) : null;
+      const visibleIcons = Array.from(
+        document.querySelectorAll('#vm-exp-control [data-quick-module-toggle]')
+      ).filter((el) => !el.hidden);
+      const firstRect = visibleIcons[0]?.getBoundingClientRect();
+      const prevBtn = document.getElementById('vm-cc-mod-prev');
+      const nextBtn = document.getElementById('vm-cc-mod-next');
+      const prevRect = prevBtn && !prevBtn.hidden ? prevBtn.getBoundingClientRect() : null;
+      return {
+        headTitle: document.querySelector('#vm-exp-control .casa-cc-head-title')?.textContent?.trim() || '',
+        page1Keys: visibleIcons.map((el) => el.getAttribute('data-quick-module-toggle') || ''),
+        iconOnlyTextEmpty: visibleIcons.every((el) => (el.textContent || '').trim() === ''),
+        iconWidthPx: firstRect ? Math.round(firstRect.width) : 0,
+        iconHeightPx: firstRect ? Math.round(firstRect.height) : 0,
+        arrowsVisible: Boolean(prevBtn && !prevBtn.hidden && nextBtn && !nextBtn.hidden),
+        arrowWidthPx: prevRect ? Math.round(prevRect.width) : 0,
+        tileCount: document.querySelectorAll('#vm-exp-control .casa-cc-tile').length,
+        bottomRadiusPx: Math.round(parseFloat(cs?.borderBottomLeftRadius || '0')),
+      };
+    });
+    // Advance to page 2 via right arrow (Ibadah, Calc, Jadwal), then toggle Calc nav visibility off & back on
+    await page.click('#vm-cc-mod-next');
+    await new Promise((r) => setTimeout(r, 80));
+    const page2Keys = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('#vm-exp-control [data-quick-module-toggle]'))
+        .filter((el) => !el.hidden)
+        .map((el) => el.getAttribute('data-quick-module-toggle') || '')
+    );
+    await page.click('#vm-cc-toggle-calc');
+    await new Promise((r) => setTimeout(r, 80));
+    const calcHiddenAudit = await page.evaluate(() => ({
+      calcTabHidden: document.querySelector('[data-m6-tab="calc"]')?.hidden === true,
+      kontrolTabVisible: document.querySelector('[data-m6-tab="hud"]')?.hidden === false,
+      calcIconPressed: document.getElementById('vm-cc-toggle-calc')?.getAttribute('aria-pressed'),
     }));
-    await page.click('#vm-cc-toggle-calendar');
-    await new Promise((r) => setTimeout(r, 100));
-    const calHiddenWhenOff = await page.evaluate(
-      () => document.getElementById('vm-m6-calendar-tab')?.hidden === true
+    await page.click('#vm-cc-toggle-calc');
+    await new Promise((r) => setTimeout(r, 80));
+    const calcRestoredAfterToggle = await page.evaluate(
+      () => document.querySelector('[data-m6-tab="calc"]')?.hidden === false
     );
-    await page.click('#vm-cc-toggle-calendar');
-    await new Promise((r) => setTimeout(r, 100));
-    const calShownWhenOn = await page.evaluate(
-      () => document.getElementById('vm-m6-calendar-tab')?.hidden === false
-    );
+    await page.click('#vm-cc-mod-prev');
+    await new Promise((r) => setTimeout(r, 60));
+    const ccHeaderAudit = {
+      ...ccHeaderPage1,
+      page2Keys,
+      ...calcHiddenAudit,
+      calcRestoredAfterToggle,
+    };
 
     check(
       v250CalAudit.variant === 'calendar' &&
@@ -963,13 +999,22 @@ async function main() {
         t0SnoozeAudit.pillHidden &&
         t0SnoozeAudit.satVisible &&
         t0SnoozeAudit.satText === '5m' &&
-        ccChipColors.ibadah === 'rgb(16, 185, 129)' &&
-        ccChipColors.calc === 'rgb(251, 146, 60)' &&
-        ccChipColors.calendar === 'rgb(251, 113, 133)' &&
-        calHiddenWhenOff &&
-        calShownWhenOn,
-      `Mode 6 v2.5.0: 7-tab Jadwal (#FB7185), contextual Hari Ini, Sen–Jum, <=5m satellite pill + header chip, CC colors, T-0 ◉ ♥ + Snooze 5m verified`,
-      JSON.stringify({ v250CalAudit, v250H15Audit, satClickVariant, headerChipAudit, v250T0Audit, t0SnoozeAudit, ccChipColors })
+        ccHeaderAudit.headTitle === 'KONTROL' &&
+        ccHeaderAudit.page1Keys.join(',') === 'music,focus,dropZone' &&
+        ccHeaderAudit.page2Keys.join(',') === 'ibadah,calculator,calendar' &&
+        ccHeaderAudit.iconOnlyTextEmpty &&
+        ccHeaderAudit.iconWidthPx === 24 &&
+        ccHeaderAudit.iconHeightPx === 20 &&
+        ccHeaderAudit.arrowsVisible &&
+        ccHeaderAudit.arrowWidthPx === 16 &&
+        ccHeaderAudit.calcTabHidden &&
+        ccHeaderAudit.kontrolTabVisible &&
+        ccHeaderAudit.calcIconPressed === 'false' &&
+        ccHeaderAudit.calcRestoredAfterToggle &&
+        ccHeaderAudit.tileCount === 4 &&
+        ccHeaderAudit.bottomRadiusPx === 26,
+      `Mode 6 v2.5.0/v2.6.0: 7-tab Jadwal (#FB7185), contextual Hari Ini, Sen–Jum, <=5m satellite + header chip, 24x20px paginated KONTROL icon bar & 26px radius verified`,
+      JSON.stringify({ v250CalAudit, v250H15Audit, satClickVariant, headerChipAudit, v250T0Audit, t0SnoozeAudit, ccHeaderAudit })
     );
 
     // Clean Path Routing Without `#` (/casa-app/<section>, popstate Back, Logo reset -> /casa-app/)

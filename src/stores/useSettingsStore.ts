@@ -20,6 +20,58 @@ export type CasaHoverDelayMs = 0 | 300 | -1;
 export type CasaIdlePillStyle = 'eyes' | 'clock';
 export type CasaFullscreenBehavior = 'smart-tuck' | 'total-hide' | 'always-visible';
 export type CasaPlayerRegion = 'auto' | 'ID' | 'US' | 'KR' | 'JP';
+export type ToggleableModuleId =
+  | 'music'
+  | 'focus'
+  | 'dropZone'
+  | 'ibadah'
+  | 'calculator'
+  | 'calendar';
+
+export const TOGGLEABLE_MODULE_IDS: readonly ToggleableModuleId[] = [
+  'music',
+  'focus',
+  'dropZone',
+  'ibadah',
+  'calculator',
+  'calendar',
+];
+
+export type CasaModuleKey = ToggleableModuleId | 'controlCenter';
+
+export interface CasaEnabledModules {
+  music: boolean;
+  focus: boolean;
+  dropZone: boolean;
+  ibadah: boolean;
+  calculator: boolean;
+  calendar: boolean;
+  controlCenter: boolean;
+}
+
+export type ControlQuickSlotId = 'wifi' | 'bluetooth' | 'awake' | 'mute';
+
+export const DEFAULT_QUICK_CONTROL_SLOTS: ControlQuickSlotId[] = [
+  'wifi',
+  'bluetooth',
+  'awake',
+  'mute',
+];
+
+export type QuickMinimizeShortcutPreset =
+  | 'Ctrl+Alt+Space'
+  | 'Alt+Shift+Space'
+  | 'Ctrl+Shift+H'
+  | 'Alt+Shift+C'
+  | 'Alt+Space';
+
+export const QUICK_MINIMIZE_SHORTCUT_PRESETS: readonly QuickMinimizeShortcutPreset[] = [
+  'Ctrl+Alt+Space',
+  'Alt+Shift+Space',
+  'Ctrl+Shift+H',
+  'Alt+Shift+C',
+  'Alt+Space',
+];
 
 export interface CustomAlarmMetadata {
   fileName: string;
@@ -79,6 +131,12 @@ export interface CasaSettings {
   calculatorEnabled: boolean;
   calendarEnabled: boolean;
   ibadah: IbadahSettings;
+  enabledModules: CasaEnabledModules;
+  hiddenNavModules: Partial<Record<ToggleableModuleId, boolean>>;
+  quickControlSlots: ControlQuickSlotId[];
+  showControlModuleBar: boolean;
+  quickMinimizeShortcutEnabled: boolean;
+  quickMinimizeShortcut: string;
 }
 
 export interface CasaThemePalette {
@@ -97,6 +155,11 @@ export interface CasaThemePalette {
   bluetooth: string;
   ibadah: string;
   ibadahGlow: string;
+  capsuleBorder: string;
+  batteryNormal: string;
+  batteryLow: string;
+  batteryCritical: string;
+  batteryBolt: string;
 }
 
 export const CASA_THEME_PALETTES: Record<CasaThemeId, CasaThemePalette> = {
@@ -116,6 +179,11 @@ export const CASA_THEME_PALETTES: Record<CasaThemeId, CasaThemePalette> = {
     bluetooth: '#6366F1',
     ibadah: '#E4E4E7',
     ibadahGlow: 'rgba(255, 255, 255, 0.18)',
+    capsuleBorder: 'rgba(255, 255, 255, 0.11)',
+    batteryNormal: '#22c55e',
+    batteryLow: '#f59e0b',
+    batteryCritical: '#ef4444',
+    batteryBolt: '#facc15',
   },
   monochrome: {
     timer: '#FFFFFF',
@@ -133,6 +201,11 @@ export const CASA_THEME_PALETTES: Record<CasaThemeId, CasaThemePalette> = {
     bluetooth: '#D4D4D8',
     ibadah: '#FFFFFF',
     ibadahGlow: 'rgba(255, 255, 255, 0.24)',
+    capsuleBorder: 'rgba(255, 255, 255, 0.16)',
+    batteryNormal: '#FFFFFF',
+    batteryLow: '#D4D4D8',
+    batteryCritical: '#F4F4F5',
+    batteryBolt: '#FFFFFF',
   },
   colorblind: {
     timer: '#38BDF8',
@@ -150,6 +223,11 @@ export const CASA_THEME_PALETTES: Record<CasaThemeId, CasaThemePalette> = {
     bluetooth: '#1D4ED8',
     ibadah: '#38BDF8',
     ibadahGlow: 'rgba(56, 189, 248, 0.24)',
+    capsuleBorder: 'rgba(255, 255, 255, 0.13)',
+    batteryNormal: '#38BDF8',
+    batteryLow: '#FDE047',
+    batteryCritical: '#EA580C',
+    batteryBolt: '#FDE047',
   },
 };
 
@@ -173,6 +251,16 @@ export const DEFAULT_IBADAH_SETTINGS: IbadahSettings = {
   audioMode: 'adzan',
 };
 
+export const DEFAULT_ENABLED_MODULES: CasaEnabledModules = {
+  music: true,
+  focus: true,
+  dropZone: true,
+  ibadah: DEFAULT_IBADAH_SETTINGS.enabled,
+  calculator: true,
+  calendar: true,
+  controlCenter: true,
+};
+
 export const DEFAULT_CASA_SETTINGS: CasaSettings = {
   theme: 'default',
   placementMode: 'docked',
@@ -189,6 +277,12 @@ export const DEFAULT_CASA_SETTINGS: CasaSettings = {
   calculatorEnabled: true,
   calendarEnabled: true,
   ibadah: DEFAULT_IBADAH_SETTINGS,
+  enabledModules: DEFAULT_ENABLED_MODULES,
+  hiddenNavModules: {},
+  quickControlSlots: DEFAULT_QUICK_CONTROL_SLOTS,
+  showControlModuleBar: true,
+  quickMinimizeShortcutEnabled: true,
+  quickMinimizeShortcut: 'Ctrl+Alt+Space',
 };
 
 const VALID_IBADAH_METHODS = new Set<IbadahCalculationMethod>([
@@ -287,6 +381,77 @@ function sanitizeIbadahSettings(raw: unknown): IbadahSettings {
   };
 }
 
+const VALID_QUICK_SLOTS = new Set<ControlQuickSlotId>(['wifi', 'bluetooth', 'awake', 'mute']);
+const VALID_SHORTCUT_PRESETS = new Set<string>(QUICK_MINIMIZE_SHORTCUT_PRESETS);
+
+function sanitizeQuickControlSlots(raw: unknown): ControlQuickSlotId[] {
+  if (!Array.isArray(raw)) {
+    return [...DEFAULT_QUICK_CONTROL_SLOTS];
+  }
+  const unique: ControlQuickSlotId[] = [];
+  for (const item of raw) {
+    if (
+      typeof item === 'string' &&
+      VALID_QUICK_SLOTS.has(item as ControlQuickSlotId) &&
+      !unique.includes(item as ControlQuickSlotId)
+    ) {
+      unique.push(item as ControlQuickSlotId);
+    }
+    if (unique.length >= 4) break;
+  }
+  return unique.length >= 2 ? unique : [...DEFAULT_QUICK_CONTROL_SLOTS];
+}
+
+function sanitizeEnabledModules(
+  rawModules: unknown,
+  legacyIbadahEnabled: boolean,
+  legacyCalculatorEnabled: boolean,
+  legacyCalendarEnabled: boolean
+): CasaEnabledModules {
+  const m =
+    rawModules && typeof rawModules === 'object'
+      ? (rawModules as Partial<CasaEnabledModules>)
+      : {};
+
+  const next: CasaEnabledModules = {
+    music: typeof m.music === 'boolean' ? m.music : DEFAULT_ENABLED_MODULES.music,
+    focus: typeof m.focus === 'boolean' ? m.focus : DEFAULT_ENABLED_MODULES.focus,
+    dropZone: typeof m.dropZone === 'boolean' ? m.dropZone : DEFAULT_ENABLED_MODULES.dropZone,
+    ibadah: typeof m.ibadah === 'boolean' ? m.ibadah : legacyIbadahEnabled,
+    calculator: typeof m.calculator === 'boolean' ? m.calculator : legacyCalculatorEnabled,
+    calendar: typeof m.calendar === 'boolean' ? m.calendar : legacyCalendarEnabled,
+    controlCenter:
+      typeof m.controlCenter === 'boolean'
+        ? m.controlCenter
+        : DEFAULT_ENABLED_MODULES.controlCenter,
+  };
+
+  // Guard: guarantee at least 1 module stays active so Settings & Mode 6 are never unreachable
+  const anyActive = Object.values(next).some(Boolean);
+  if (!anyActive) {
+    next.controlCenter = true;
+  }
+  return next;
+}
+
+function sanitizeHiddenNavModules(
+  rawHidden: unknown,
+  enabledModules: CasaEnabledModules
+): Partial<Record<ToggleableModuleId, boolean>> {
+  if (!rawHidden || typeof rawHidden !== 'object') {
+    return {};
+  }
+  const input = rawHidden as Partial<Record<ToggleableModuleId, unknown>>;
+  const next: Partial<Record<ToggleableModuleId, boolean>> = {};
+  for (const id of TOGGLEABLE_MODULE_IDS) {
+    // Only preserve hidden state for currently enabled modules; turning a module off resets it to visible on re-enable
+    if (enabledModules[id] && input[id] === true) {
+      next[id] = true;
+    }
+  }
+  return next;
+}
+
 function sanitizeSettings(raw: unknown): CasaSettings {
   const input = raw && typeof raw === 'object' ? (raw as Partial<CasaSettings>) : {};
 
@@ -353,6 +518,44 @@ function sanitizeSettings(raw: unknown): CasaSettings {
         }
       : null;
 
+  const sanitizedIbadah = sanitizeIbadahSettings(input.ibadah);
+  const legacyCalculatorEnabled =
+    typeof input.calculatorEnabled === 'boolean'
+      ? input.calculatorEnabled
+      : DEFAULT_CASA_SETTINGS.calculatorEnabled;
+  const legacyCalendarEnabled =
+    typeof input.calendarEnabled === 'boolean'
+      ? input.calendarEnabled
+      : DEFAULT_CASA_SETTINGS.calendarEnabled;
+
+  const enabledModules = sanitizeEnabledModules(
+    input.enabledModules,
+    sanitizedIbadah.enabled,
+    legacyCalculatorEnabled,
+    legacyCalendarEnabled
+  );
+
+  const syncedIbadah: IbadahSettings = {
+    ...sanitizedIbadah,
+    enabled: enabledModules.ibadah,
+  };
+
+  const hiddenNavModules = sanitizeHiddenNavModules(input.hiddenNavModules, enabledModules);
+  const quickControlSlots = sanitizeQuickControlSlots(input.quickControlSlots);
+  const showControlModuleBar =
+    typeof input.showControlModuleBar === 'boolean'
+      ? input.showControlModuleBar
+      : DEFAULT_CASA_SETTINGS.showControlModuleBar;
+  const quickMinimizeShortcutEnabled =
+    typeof input.quickMinimizeShortcutEnabled === 'boolean'
+      ? input.quickMinimizeShortcutEnabled
+      : DEFAULT_CASA_SETTINGS.quickMinimizeShortcutEnabled;
+  const quickMinimizeShortcut =
+    typeof input.quickMinimizeShortcut === 'string' &&
+    VALID_SHORTCUT_PRESETS.has(input.quickMinimizeShortcut)
+      ? input.quickMinimizeShortcut
+      : DEFAULT_CASA_SETTINGS.quickMinimizeShortcut;
+
   return {
     theme,
     placementMode,
@@ -375,15 +578,15 @@ function sanitizeSettings(raw: unknown): CasaSettings {
         ? input.launchAtStartup
         : DEFAULT_CASA_SETTINGS.launchAtStartup,
     playerRegion,
-    calculatorEnabled:
-      typeof input.calculatorEnabled === 'boolean'
-        ? input.calculatorEnabled
-        : DEFAULT_CASA_SETTINGS.calculatorEnabled,
-    calendarEnabled:
-      typeof input.calendarEnabled === 'boolean'
-        ? input.calendarEnabled
-        : DEFAULT_CASA_SETTINGS.calendarEnabled,
-    ibadah: sanitizeIbadahSettings(input.ibadah),
+    calculatorEnabled: enabledModules.calculator,
+    calendarEnabled: enabledModules.calendar,
+    ibadah: syncedIbadah,
+    enabledModules,
+    hiddenNavModules,
+    quickControlSlots,
+    showControlModuleBar,
+    quickMinimizeShortcutEnabled,
+    quickMinimizeShortcut,
   };
 }
 
@@ -407,6 +610,7 @@ export function applyThemeCssVariables(theme: CasaThemeId): void {
   root.style.setProperty('--casa-bluetooth', palette.bluetooth);
   root.style.setProperty('--casa-ibadah', palette.ibadah);
   root.style.setProperty('--casa-ibadah-glow', palette.ibadahGlow);
+  root.style.setProperty('--casa-capsule-border', palette.capsuleBorder);
 }
 
 function parseSettingsJson(raw: string | null): CasaSettings {
@@ -497,11 +701,53 @@ export function getSettingsSnapshot(): CasaSettings {
 export function updateSettings(
   patchOrFn: Partial<CasaSettings> | ((prev: CasaSettings) => CasaSettings)
 ): CasaSettings {
+  const prev = currentSettings;
   const nextRaw =
     typeof patchOrFn === 'function'
-      ? patchOrFn(currentSettings)
-      : { ...currentSettings, ...patchOrFn };
-  const sanitized = sanitizeSettings(nextRaw);
+      ? patchOrFn(prev)
+      : { ...prev, ...patchOrFn };
+
+  // Keep legacy module flags (ibadah.enabled, calculatorEnabled, calendarEnabled) and
+  // enabledModules bidirectionally synchronized regardless of which field a caller updated.
+  const modulesChanged =
+    nextRaw.enabledModules && nextRaw.enabledModules !== prev.enabledModules;
+  const mergedModules: CasaEnabledModules = {
+    ...prev.enabledModules,
+    ...(nextRaw.enabledModules || {}),
+  };
+  if (!modulesChanged) {
+    if (nextRaw.ibadah && nextRaw.ibadah.enabled !== prev.ibadah.enabled) {
+      mergedModules.ibadah = nextRaw.ibadah.enabled;
+    }
+    if (
+      typeof nextRaw.calculatorEnabled === 'boolean' &&
+      nextRaw.calculatorEnabled !== prev.calculatorEnabled
+    ) {
+      mergedModules.calculator = nextRaw.calculatorEnabled;
+    }
+    if (
+      typeof nextRaw.calendarEnabled === 'boolean' &&
+      nextRaw.calendarEnabled !== prev.calendarEnabled
+    ) {
+      mergedModules.calendar = nextRaw.calendarEnabled;
+    }
+  }
+
+  // Reset hiddenNavModules[id] to false whenever a module is disabled or re-enabled in Settings
+  const nextHiddenRaw: Partial<Record<ToggleableModuleId, boolean>> = {
+    ...(nextRaw.hiddenNavModules || {}),
+  };
+  for (const id of TOGGLEABLE_MODULE_IDS) {
+    if (!mergedModules[id] || (!prev.enabledModules[id] && mergedModules[id])) {
+      delete nextHiddenRaw[id];
+    }
+  }
+
+  const sanitized = sanitizeSettings({
+    ...nextRaw,
+    enabledModules: mergedModules,
+    hiddenNavModules: nextHiddenRaw,
+  });
   persistAndNotify(sanitized);
   return sanitized;
 }

@@ -714,6 +714,12 @@ pub mod windows_media {
         Ok(())
     }
 
+    static MUSIC_DAEMON_ENABLED: AtomicBool = AtomicBool::new(true);
+
+    pub fn set_music_daemon_enabled(enabled: bool) {
+        MUSIC_DAEMON_ENABLED.store(enabled, Ordering::Relaxed);
+    }
+
     pub fn start_telemetry_daemon(app: AppHandle) {
         let running = Arc::new(AtomicBool::new(true));
 
@@ -725,6 +731,16 @@ pub mod windows_media {
             let mut last_spotify_running = crate::media::providers::spotify_win32::is_spotify_process_running_native();
 
             while running.load(Ordering::Relaxed) {
+                if !MUSIC_DAEMON_ENABLED.load(Ordering::Relaxed) {
+                    if had_session {
+                        had_session = false;
+                        last_payload = None;
+                        closed_since = None;
+                    }
+                    tokio::time::sleep(Duration::from_millis(1200)).await;
+                    continue;
+                }
+
                 // Poll every 500ms
                 tokio::time::sleep(Duration::from_millis(500)).await;
 
@@ -873,6 +889,7 @@ pub mod windows_media {
     pub fn control_media_session_sync(_session_id: &str, _action: &str) -> Result<(), String> { Ok(()) }
     pub fn quick_swap_session_sync(_target_session_id: &str, _pause_current: bool) -> Result<(), String> { Ok(()) }
     pub fn seek_media_session_sync(_session_id: &str, _position_ms: i64) -> Result<(), String> { Ok(()) }
+    pub fn set_music_daemon_enabled(_enabled: bool) {}
     pub fn start_telemetry_daemon(_app: AppHandle) {}
 }
 

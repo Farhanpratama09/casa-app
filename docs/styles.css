@@ -1,5 +1,62 @@
 /* CASA — Dynamic Rabbit Island for Windows · 1:1 Native Island Parity & Pure Monochrome OLED */
 
+@font-face {
+  font-family: "Montserrat";
+  src: url("./fonts/montserrat-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Montserrat";
+  src: url("./fonts/montserrat-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Montserrat";
+  src: url("./fonts/montserrat-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Montserrat";
+  src: url("./fonts/montserrat-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("./fonts/poppins-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("./fonts/poppins-latin-500-normal.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("./fonts/poppins-latin-600-normal.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Poppins";
+  src: url("./fonts/poppins-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --bg-oled: #000000;
@@ -10,9 +67,11 @@
   --text-primary: #ffffff;
   --text-secondary: #a1a1aa;
   --text-muted: #71717a;
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Montserrat", "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --font-sans: "Poppins", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease-oled: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.15, 0.64, 1);
 }
 
 *,
@@ -61,7 +120,9 @@ textarea {
 }
 
 .tabular {
+  font-family: var(--font-display);
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .container {
@@ -379,70 +440,71 @@ textarea {
 .vm-notch-capsule {
   position: relative;
   background: #000000;
-  border: 0;
-  border-radius: 0 0 16px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-top: 0;
+  border-radius: 0 0 18px 18px;
   color: #ffffff;
-  height: 39px;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65);
+  height: 42px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72);
   overflow: clip;
   cursor: pointer;
-  transition: width 0.28s var(--ease-oled), height 0.3s var(--ease-oled), border-radius 0.28s var(--ease-oled), box-shadow 0.2s ease;
+  transition: width 0.3s var(--ease-spring), height 0.3s var(--ease-spring), border-radius 0.28s var(--ease-oled), box-shadow 0.2s ease;
 }
 
 .vm-notch-capsule[data-state="expanded"] {
-  border-radius: 0 0 22px 22px;
-  height: 186px;
+  border-radius: 0 0 26px 26px;
+  height: 206px;
   cursor: default;
   box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85);
 }
 
 .vm-notch-capsule[data-state="expanded"][data-variant="music"] {
   width: min(640px, calc(100% - 8px));
-  height: 192px;
+  height: 214px;
 }
 
 .vm-notch-capsule[data-state="expanded"][data-variant="todo"] {
   width: min(600px, calc(100% - 8px));
-  height: 186px;
+  height: 206px;
 }
 
 .vm-notch-capsule[data-state="expanded"][data-variant="control"] {
-  width: min(500px, calc(100% - 8px));
-  height: 186px;
+  width: min(520px, calc(100% - 8px));
+  height: 208px;
 }
 
 .vm-notch-capsule[data-state="expanded"][data-variant="control"][data-five-tabs="true"] {
-  width: min(540px, calc(100% - 8px));
+  width: min(560px, calc(100% - 8px));
 }
 
 .vm-notch-capsule[data-state="expanded"][data-variant="ibadah"] {
   width: min(560px, calc(100% - 8px));
-  height: 186px;
+  height: 206px;
 }
 
 .vm-notch-capsule[data-state="expanded"][data-variant="calc"] {
-  width: min(540px, calc(100% - 8px));
-  height: 186px;
+  width: min(560px, calc(100% - 8px));
+  height: 208px;
 }
 
 .vm-notch-capsule[data-state="expanded"][data-variant="calendar"] {
-  width: min(560px, calc(100% - 8px));
-  height: 216px;
+  width: min(576px, calc(100% - 8px));
+  height: 228px;
 }
 
 .vm-notch-capsule[data-state="expanded"][data-variant="dropzone"] {
   width: min(580px, calc(100% - 8px));
-  height: 192px;
+  height: 212px;
 }
 
 .vm-notch-capsule[data-state="expanded"][data-has-prayer-banner="true"],
 .vm-notch-capsule[data-state="expanded"][data-has-reminder-banner="true"] {
-  height: 214px;
+  height: 236px;
 }
 
 .vm-notch-capsule[data-state="expanded"][data-variant="dropzone"][data-has-prayer-banner="true"],
 .vm-notch-capsule[data-state="expanded"][data-variant="dropzone"][data-has-reminder-banner="true"] {
-  height: 220px;
+  height: 240px;
 }
 
 .vm-notch-capsule[data-drop-hover="true"] {
@@ -476,7 +538,7 @@ textarea {
    ========================================================================= */
 
 .vm-idle-layer {
-  height: 39px;
+  height: 42px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -495,7 +557,7 @@ textarea {
 
 .casa-compact-eyes-pill {
   min-width: 126px;
-  height: 39px;
+  height: 42px;
   padding: 0 32px;
   display: inline-flex;
   align-items: center;
@@ -532,7 +594,7 @@ textarea {
 
 /* Active Idle Pills (px-3.5 = 14px, gap: 10px) */
 .casa-active-pill {
-  height: 39px;
+  height: 42px;
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
@@ -720,7 +782,7 @@ textarea {
 
 /* System HUD Pill */
 .casa-hud-pill {
-  height: 39px;
+  height: 42px;
   padding: 0 14px;
   display: inline-flex;
   align-items: center;
@@ -826,7 +888,7 @@ textarea {
 }
 
 .casa-prayer-pill {
-  height: 39px;
+  height: 42px;
   min-width: 248px;
   max-width: min(320px, calc(100vw - 36px));
   padding: 0 14px;
@@ -2058,14 +2120,14 @@ textarea {
   color: #000000;
 }
 
-/* Mode 6 Control Center (500x186 3-row exact layout + v2.4.0 Quick Chips & Wi-Fi Drawer) */
+/* Mode 6 Control Center (520/560x208 3-row clean layout + Wi-Fi Adaptive Drawer + CPU/RAM + Sliders) */
 .casa-m6-control {
   position: relative;
-  padding: 5px 14px 8px;
+  padding: 6px 14px 8px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 5px;
+  gap: 6px;
 }
 
 .casa-cc-head-bar {
@@ -2073,15 +2135,105 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  height: 16px;
+  height: 20px;
 }
 
 .casa-cc-head-title {
-  font-size: 8.5px;
+  font-family: var(--font-display);
+  font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.42);
+  color: rgba(255, 255, 255, 0.45);
+  flex-shrink: 0;
+}
+
+.casa-cc-mod-bar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.casa-cc-mod-bar[hidden],
+.casa-cc-mod-ico[hidden],
+.casa-cc-mod-arrow[hidden] {
+  display: none;
+}
+
+.casa-cc-mod-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 20px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #0a0a0a;
+  color: rgba(255, 255, 255, 0.65);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+}
+
+.casa-cc-mod-arrow:hover:not(:disabled) {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.casa-cc-mod-arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.casa-cc-mod-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: #0a0a0a;
+  color: rgba(255, 255, 255, 0.75);
+  opacity: 0.45;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, opacity 0.16s ease;
+}
+
+.casa-cc-mod-ico:hover {
+  opacity: 0.85;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.casa-cc-mod-ico.active {
+  opacity: 1;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.casa-cc-status-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.casa-cc-status-chip {
+  height: 18px;
+  padding: 0 8px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #0a0a0a;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 18px;
 }
 
 .casa-cc-module-chips {
@@ -2646,7 +2798,7 @@ textarea {
 .casa-reminder-pill {
   min-width: 288px;
   max-width: min(340px, 100%);
-  height: 39px;
+  height: 42px;
   padding: 0 11px;
   display: flex;
   align-items: center;
@@ -2964,9 +3116,9 @@ textarea {
 }
 
 .casa-cc-tile {
-  height: 36px;
-  padding: 3px 6px;
-  border-radius: 10px;
+  height: 48px;
+  padding: 4px 6px;
+  border-radius: 12px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: #0a0a0a;
   color: rgba(255, 255, 255, 0.72);
@@ -2974,6 +3126,7 @@ textarea {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 3px;
   cursor: pointer;
 }
 
@@ -2984,18 +3137,20 @@ textarea {
 }
 
 .casa-cc-label {
-  font-size: 9.5px;
+  font-family: var(--font-display);
+  font-size: 10px;
   font-weight: 600;
   line-height: 1.1;
 }
 
 .casa-cc-sub {
-  font-size: 7.5px;
-  color: rgba(255, 255, 255, 0.45);
+  font-size: 10px;
+  color: rgba(255, 255, 255, 0.6);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
+  line-height: 1.1;
 }
 
 .casa-cc-telemetry {
@@ -4470,7 +4625,7 @@ textarea {
   .vm-notch-capsule[data-state="expanded"] {
     width: 100% !important;
     height: auto !important;
-    min-height: 186px;
+    min-height: 206px;
   }
 
   .casa-m6-nav {

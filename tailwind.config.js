@@ -23,14 +23,15 @@ export default {
         },
       },
       fontFamily: {
-        sans: [
-          '"Geist"',
-          '"Inter"',
-          '"SF Pro Display"',
-          '"SF Pro Text"',
-          '-apple-system',
-          'BlinkMacSystemFont',
+        display: [
+          '"Montserrat"',
           '"Segoe UI Variable Display"',
+          '"Segoe UI"',
+          'system-ui',
+          'sans-serif',
+        ],
+        sans: [
+          '"Poppins"',
           '"Segoe UI Variable"',
           '"Segoe UI"',
           'system-ui',
@@ -44,20 +45,21 @@ export default {
           'monospace',
         ],
         urbanist: [
-          '"Geist"',
-          '"Inter"',
+          '"Montserrat"',
+          '"Poppins"',
           '"Segoe UI Variable Display"',
           '"Segoe UI"',
           'sans-serif',
         ],
         syncopate: [
+          '"Montserrat"',
           '"Segoe UI Variable Display"',
           '"Segoe UI"',
           'sans-serif',
         ],
         space: [
-          '"Geist"',
-          '"Inter"',
+          '"Montserrat"',
+          '"Poppins"',
           '"Segoe UI Variable Display"',
           '"Segoe UI"',
           'sans-serif',

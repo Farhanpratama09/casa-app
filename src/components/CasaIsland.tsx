@@ -93,6 +93,37 @@ const doubleRaf = (callback: () => void) => {
 const AUTO_TUCK_IDLE_DELAY_MS = 10000;
 const HOVER_HYSTERESIS_MS = ISLAND_DIMENSIONS.HOVER_TRANSITION_HYSTERESIS_MS;
 
+// Calibrated Framer Motion spring physics for main capsule morphing:
+// - Expand/morph: lightly damped (~0.85) for organic cushion (~0.7% overshoot), immediately interruptible mid-flight
+// - Collapse/tuck: critically damped (~0.99) so shrinking never bounces under a stationary cursor
+// - Vertical Y: critically damped (~1.0) so capsule never overshoots above y=0 out of Win32 canvas
+const CAPSULE_EXPAND_SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 32,
+  mass: 0.85,
+  restDelta: 0.5,
+  restSpeed: 2,
+};
+
+const CAPSULE_COLLAPSE_SPRING = {
+  type: 'spring' as const,
+  stiffness: 460,
+  damping: 38,
+  mass: 0.8,
+  restDelta: 0.5,
+  restSpeed: 2,
+};
+
+const CAPSULE_Y_SPRING = {
+  type: 'spring' as const,
+  stiffness: 480,
+  damping: 39,
+  mass: 0.8,
+  restDelta: 0.5,
+  restSpeed: 2,
+};
+
 const computeCenterOffsetX = (
   align: CasaHorizontalAlign,
   capsuleW: number,
@@ -130,21 +161,31 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
     });
   }, []);
 
+  const { settings, palette: themePalette } = useSettingsStore();
+  const enabledModules = settings.enabledModules;
+  const enabledModulesRef = useRef(enabledModules);
+  enabledModulesRef.current = enabledModules;
+  const hiddenNavModules = settings.hiddenNavModules || {};
+  const hiddenNavModulesRef = useRef(hiddenNavModules);
+  hiddenNavModulesRef.current = hiddenNavModules;
+
   const isMusicPlaying = (() => {
+    if (!enabledModules.music) return false;
     if (mediaState?.playbackSource === 'native') {
       return Boolean(mediaState.isNativePlaying && mediaState.nativeTrack);
     }
     return mediaState?.song?.isPlaying ?? false;
   })();
   const idleTimerState = useSkillStore((s) => s.skillStates['core.timer']);
-  const isTimerActive = Boolean(idleTimerState?.isActive);
+  const isTimerActive = enabledModules.focus && Boolean(idleTimerState?.isActive);
   // Direct store selector so audio ducking activates even when ProductivitySplitView is unmounted (idle/tucked)
-  const isAlarmRinging = useSkillStore((s) => Boolean(s.skillStates['core.timer']?.isAlarmRinging));
+  const rawAlarmRinging = useSkillStore((s) => Boolean(s.skillStates['core.timer']?.isAlarmRinging));
+  const isAlarmRinging = enabledModules.focus && rawAlarmRinging;
   const isAlarmRingingRef = useRef<boolean>(isAlarmRinging);
   isAlarmRingingRef.current = isAlarmRinging;
   const prayerStore = usePrayerStore();
   const visiblePrayerAlert =
-    prayerStore.activeAlert && !prayerStore.activeAlert.suppressVisual
+    enabledModules.ibadah && prayerStore.activeAlert && !prayerStore.activeAlert.suppressVisual
       ? prayerStore.activeAlert
       : null;
   const isPrayerAlertVisible = visiblePrayerAlert !== null;
@@ -153,11 +194,10 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
   const { hudAlert, telemetry } = useSystemHardware();
   // Keep global update-status listener alive even while Mode 6 is collapsed
   useUpdateNotification();
-  const isKeepAwake = Boolean(telemetry.stay_awake);
-  const { settings } = useSettingsStore();
+  const isKeepAwake = enabledModules.controlCenter && Boolean(telemetry.stay_awake);
   const calendarState = useCalendarStore();
   const visibleReminderAlert =
-    settings.calendarEnabled &&
+    enabledModules.calendar &&
     calendarState.activeAlert &&
     !isPrayerAlertVisible &&
     !isAlarmRinging
@@ -167,7 +207,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
   const isReminderAlertVisibleRef = useRef<boolean>(isReminderAlertVisible);
   isReminderAlertVisibleRef.current = isReminderAlertVisible;
   const visibleUpcomingReminderBadge =
-    settings.calendarEnabled &&
+    enabledModules.calendar &&
     !isPrayerAlertVisible &&
     !isAlarmRinging &&
     !isReminderAlertVisible &&
@@ -175,10 +215,10 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
       ? calendarState.upcomingBadge
       : null;
   const isAdzanAudioActive = Boolean(
-    prayerStore.activeAlert && prayerStore.activeAlert.audioMode !== 'visual'
+    enabledModules.ibadah && prayerStore.activeAlert && prayerStore.activeAlert.audioMode !== 'visual'
   );
   const isCalendarAlertActive = Boolean(
-    settings.calendarEnabled && calendarState.activeAlert
+    enabledModules.calendar && calendarState.activeAlert
   );
   const shouldDuckBackgroundAudio =
     !isAdzanAudioActive && (isAlarmRinging || isCalendarAlertActive);
@@ -277,7 +317,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
   const transitionLockTimerRef = useRef<NodeJS.Timeout | null>(null);
   const schedulePostTransitionRecheckRef = useRef<(delayMs?: number) => void>(() => {});
 
-  const lockTransition = (timeoutMs = 260, recheckOnExpire = false) => {
+  const lockTransition = (timeoutMs = 300, recheckOnExpire = false) => {
     isTransitioningRef.current = true;
     if (transitionLockTimerRef.current) {
       clearTimeout(transitionLockTimerRef.current);
@@ -936,23 +976,86 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
     };
   }, [onChangeMode, showDevTrigger, getActiveIdleWindowWidth, buildHitboxRects, syncCompositeHitboxes]);
 
-  // Helper to map active skill to its default expanded mode
+  const isModeEnabled = (targetMode: IslandMode): boolean => {
+    const em = enabledModulesRef.current;
+    switch (targetMode) {
+      case 'expanded_music':
+        return em.music;
+      case 'expanded_timer':
+      case 'expanded_todo':
+        return em.focus;
+      case 'drop_zone':
+        return em.dropZone;
+      case 'expanded_ibadah':
+        return em.ibadah;
+      case 'expanded_calculator':
+        return em.calculator;
+      case 'expanded_calendar':
+        return em.calendar;
+      case 'expanded_control':
+        return true;
+      default:
+        return true;
+    }
+  };
+
+  const resolveFirstEnabledExpandedMode = (): IslandMode => {
+    const em = enabledModulesRef.current;
+    const hidden = hiddenNavModulesRef.current;
+    if (em.music && !hidden.music) return 'expanded_music';
+    if (em.focus && !hidden.focus) return 'expanded_timer';
+    if (em.dropZone && !hidden.dropZone) return 'drop_zone';
+    if (em.ibadah && !hidden.ibadah) return 'expanded_ibadah';
+    if (em.calculator && !hidden.calculator) return 'expanded_calculator';
+    if (em.calendar && !hidden.calendar) return 'expanded_calendar';
+    return 'expanded_control';
+  };
+
+  // Helper to map active skill to its default expanded mode (respecting enabledModules & hiddenNavModules)
   const getEffectiveExpandedMode = (skillId: string | null): IslandMode => {
-    if (skillId === 'core.drop_zone') return 'drop_zone';
-    if (skillId === 'core.timer' || skillId === 'core.todo') return 'expanded_timer';
-    if (!isMusicPlayingRef.current && isTimerActiveRef.current) return 'expanded_timer';
-    return 'expanded_music';
+    const em = enabledModulesRef.current;
+    const hidden = hiddenNavModulesRef.current;
+    if (skillId === 'core.drop_zone' && em.dropZone) return 'drop_zone';
+    if ((skillId === 'core.timer' || skillId === 'core.todo') && em.focus && !hidden.focus) {
+      return 'expanded_timer';
+    }
+    if (!isMusicPlayingRef.current && isTimerActiveRef.current && em.focus && !hidden.focus) {
+      return 'expanded_timer';
+    }
+    if (em.music && !hidden.music) return 'expanded_music';
+    return resolveFirstEnabledExpandedMode();
   };
 
   // Determine effective mode to render when expanded or previewing
-  const effectiveExpandedMode: IslandMode =
+  const rawExpandedMode: IslandMode =
     mode === 'drop_zone'
       ? 'drop_zone'
       : mode.startsWith('expanded_')
       ? mode
       : getEffectiveExpandedMode(activeSkillId);
+  const effectiveExpandedMode: IslandMode = isModeEnabled(rawExpandedMode)
+    ? rawExpandedMode
+    : resolveFirstEnabledExpandedMode();
+
+  // If the user disables the currently open expanded module in Settings, fall back cleanly
+  useEffect(() => {
+    if ((mode === 'drop_zone' || mode.startsWith('expanded_')) && !isModeEnabled(mode)) {
+      onChangeMode(resolveFirstEnabledExpandedMode());
+    }
+  }, [
+    mode,
+    enabledModules.music,
+    enabledModules.focus,
+    enabledModules.dropZone,
+    enabledModules.ibadah,
+    enabledModules.calculator,
+    enabledModules.calendar,
+    enabledModules.controlCenter,
+    onChangeMode,
+  ]);
 
   const isFocusHoverPeek =
+    enabledModules.focus &&
     islandState !== 'expanded' &&
     islandState === 'idle_peek' &&
     isFocusTimerActive;
@@ -2591,20 +2694,38 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
         clearAutoTuckIdleTimer();
 
         const currentState = islandStateRef.current;
-        if (currentState === 'expanded' || currentState === 'idle_peek') {
+        // Bidirectional Quick Minimize (non-focus, preserves WS_EX_NOACTIVATE for games/editors):
+        // - If tucked -> wake cleanly to idle
+        // - If expanded / idle / peek -> quick-minimize cleanly to 4px tucked bezel with brief hover suppression
+        if (currentState === 'tucked') {
+          clearMinimizeWakeupLocks();
           isTransitioningRef.current = false;
-          collapseToIdleRef.current();
+          isCollapsingRef.current = false;
+          setIsPeeking(false);
+          isPeekingRef.current = false;
+          islandStateRef.current = 'idle';
+          setIslandState('idle');
+          setIsRestingSleep(false);
+          isRestingSleepRef.current = false;
+          resetRestingSleepTimer();
+          playChimeCue('tap');
         } else {
-          if (currentState === 'tucked' || currentState === 'tucked_peek') {
-            clearMinimizeWakeupLocks();
-            islandStateRef.current = 'idle';
-            setIslandState('idle');
-            setIsPeeking(false);
-            isPeekingRef.current = false;
-          }
+          setIsSearchPodOpen(false);
+          setIsQueuePodOpen(false);
+          setIsWifiPodOpen(false);
+          setIsBtPodOpen(false);
+          setIsConnectHpPodOpen(false);
+          setIsPeeking(false);
+          isPeekingRef.current = false;
+          hoverSuppressedRef.current = true;
+          schedulePostCollapseSuppressionRelease();
           isTransitioningRef.current = false;
-          handleLockExpandedRef.current();
-          void focusIslandWindow();
+          isCollapsingRef.current = true;
+          isRestingSleepRef.current = false;
+          setIsRestingSleep(false);
+          islandStateRef.current = 'tucked';
+          setIslandState('tucked');
+          playChimeCue('whisper');
         }
       })
         .then((unlisten) => {
@@ -2850,6 +2971,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
     };
 
     const handleWindowDragEnter = (e: DragEvent) => {
+      if (!enabledModulesRef.current.dropZone) return;
       if (useDropZoneStore.getState().isInternalDragging) return;
       if (!hasSupportedDragPayload(e.dataTransfer)) return;
       e.preventDefault();
@@ -2861,6 +2983,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
     };
 
     const handleWindowDragOver = (e: DragEvent) => {
+      if (!enabledModulesRef.current.dropZone) return;
       if (useDropZoneStore.getState().isInternalDragging) return;
       if (!hasSupportedDragPayload(e.dataTransfer)) return;
       e.preventDefault();
@@ -2871,6 +2994,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
     };
 
     const handleWindowDragLeave = (e: DragEvent) => {
+      if (!enabledModulesRef.current.dropZone) return;
       if (useDropZoneStore.getState().isInternalDragging) return;
       externalDragDepthRef.current = Math.max(0, externalDragDepthRef.current - 1);
       if (e.relatedTarget === null || externalDragDepthRef.current <= 0) {
@@ -2881,6 +3005,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
     };
 
     const handleWindowDrop = async (e: DragEvent) => {
+      if (!enabledModulesRef.current.dropZone) return;
       if (useDropZoneStore.getState().isInternalDragging) return;
       externalDragDepthRef.current = 0;
       if (e.defaultPrevented) return;
@@ -2936,6 +3061,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
       try {
         unlisten = await getCurrentWebview().onDragDropEvent(async (event) => {
           if (!isSubscribed) return;
+          if (!enabledModulesRef.current.dropZone) return;
           // Isolasi: Jika sedang melakukan drag-out internal, abaikan event drag-drop native
           if (useDropZoneStore.getState().isInternalDragging) return;
           const payload = event.payload;
@@ -3014,7 +3140,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
         ref={setPodHostEl}
         data-satellite-pod-host="true"
         style={{ top: activeTopPx }}
-        className="pointer-events-none absolute left-1/2 -translate-x-1/2 w-[1100px] h-[196px] overflow-visible z-40"
+        className="pointer-events-none absolute left-1/2 -translate-x-1/2 w-[1100px] h-[228px] overflow-visible z-40"
       />
 
       {/* Dynamic Hover Sensor Wrapper tightly embracing capsule & floating top corridor */}
@@ -3087,15 +3213,16 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
               y: isFloatingMode ? activeTopPx : 0,
             }}
             transition={
-              isLandingComplete && islandState === 'idle' && !hasHudAlert
+              isCollapsingRef.current || islandState === 'tucked'
                 ? {
-                    width: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
-                    height: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
-                    y: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
+                    width: CAPSULE_COLLAPSE_SPRING,
+                    height: CAPSULE_COLLAPSE_SPRING,
+                    y: CAPSULE_Y_SPRING,
                   }
                 : {
-                    duration: 0.2,
-                    ease: [0.22, 1, 0.36, 1],
+                    width: CAPSULE_EXPAND_SPRING,
+                    height: CAPSULE_EXPAND_SPRING,
+                    y: CAPSULE_Y_SPRING,
                   }
             }
             onAnimationComplete={() => {
@@ -3157,35 +3284,34 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
               borderTopRightRadius: topCornerRadius,
               borderBottomLeftRadius: bottomCornerRadius,
               borderBottomRightRadius: bottomCornerRadius,
+              borderColor: isPureTucked ? undefined : themePalette.capsuleBorder,
               boxShadow: isPureTucked
                 ? 'none'
                 : isExternalDragOver
-                ? settings.theme === 'monochrome'
-                  ? '0 0 16px rgba(255, 255, 255, 0.22), 0 8px 28px rgba(0, 0, 0, 0.65)'
-                  : '0 0 16px rgba(99, 102, 241, 0.28), 0 8px 28px rgba(0, 0, 0, 0.65)'
+                ? `0 0 16px ${themePalette.bluetooth}47, 0 10px 30px rgba(0, 0, 0, 0.72)`
                 : isPrayerPerimeterVisible
-                ? `0 0 18px ${activePrayerTheme.outerShadow}, 0 8px 28px rgba(0, 0, 0, 0.72)`
+                ? `0 0 18px ${activePrayerTheme.outerShadow}, 0 10px 30px rgba(0, 0, 0, 0.75)`
                 : isAlarmRinging && !isExpandedView && islandState !== 'tucked'
-                ? '0 0 20px var(--casa-timer-glow, rgba(245, 158, 11, 0.45)), 0 8px 28px rgba(0, 0, 0, 0.75)'
+                ? '0 0 20px var(--casa-timer-glow, rgba(245, 158, 11, 0.45)), 0 10px 30px rgba(0, 0, 0, 0.78)'
                 : isIdleTimerPerimeterVisible
                 ? idleTimerState?.mode === 'rest'
-                  ? '0 0 10px color-mix(in srgb, var(--casa-rest, #10B981) 28%, transparent), 0 8px 28px rgba(0, 0, 0, 0.65)'
-                  : '0 0 12px var(--casa-timer-glow, rgba(245, 158, 11, 0.18)), 0 8px 28px rgba(0, 0, 0, 0.65)'
-                : '0 8px 28px rgba(0, 0, 0, 0.65)',
+                  ? '0 0 10px color-mix(in srgb, var(--casa-rest, #10B981) 28%, transparent), 0 10px 30px rgba(0, 0, 0, 0.72)'
+                  : '0 0 12px var(--casa-timer-glow, rgba(245, 158, 11, 0.18)), 0 10px 30px rgba(0, 0, 0, 0.72)'
+                : '0 10px 30px rgba(0, 0, 0, 0.72)',
               overflow: 'clip',
               touchAction: 'manipulation',
             }}
             className={`relative flex flex-col box-border pointer-events-auto shrink-0 bg-[#000000] overflow-clip touch-manipulation transition-shadow duration-200 ${
               isPureTucked
                 ? 'h-[4px] pt-0 rounded-t-none rounded-b-full border-t-0 border-x-0 border-b border-white/15'
-                : `${isFloatingMode ? 'pt-0' : 'pt-[1px]'} border-0`
+                : isFloatingMode
+                ? 'pt-0 border'
+                : 'pt-[1px] border-t-0 border-x border-b'
             } ${
               isPureTucked
                 ? ''
                 : isExternalDragOver
-                ? settings.theme === 'monochrome'
-                  ? 'ring-1 ring-white/55'
-                  : 'ring-1 ring-indigo-500/60'
+                ? 'ring-1 ring-[color:var(--casa-bluetooth)]'
                 : isAlarmRinging && !isExpandedView && islandState !== 'tucked'
                 ? 'ring-1 ring-[color:var(--casa-timer)]'
                 : ''
@@ -3202,9 +3328,8 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
             {isExternalDragOver && (
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-0 z-30 ${
-                  settings.theme === 'monochrome' ? 'bg-white/[0.06]' : 'bg-indigo-500/[0.08]'
-                }`}
+                style={{ backgroundColor: `${themePalette.bluetooth}14` }}
+                className="pointer-events-none absolute inset-0 z-30"
               />
             )}
 
@@ -3551,6 +3676,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
                               onOpenMusic={() => handleSelectMode('expanded_music')}
                               podHostEl={podHostEl}
                               capsuleWidth={width}
+                              quickControlSlots={settings.quickControlSlots}
                               isWifiPodOpen={effectiveLeftPodOpen}
                               isBtPodOpen={effectiveRightPodOpen}
                               onToggleWifiPod={() => {
@@ -3655,7 +3781,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
             ? 'rgba(255, 255, 255, 0.36)'
             : 'rgba(251, 113, 133, 0.42)';
         const satLeftPx = Math.round(width / 2 + ISLAND_DIMENSIONS.REMINDER_SATELLITE_GAP);
-        const satTopPx = isFloatingMode ? ISLAND_DIMENSIONS.FLOATING_TOP_OFFSET + 1.5 : 1.5;
+        const satTopPx = isFloatingMode ? ISLAND_DIMENSIONS.FLOATING_TOP_OFFSET + 2 : 2;
 
         return (
           <motion.button
@@ -3684,7 +3810,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
               left: `calc(50% + ${satLeftPx}px)`,
               borderColor: satBorder,
             }}
-            className="pointer-events-auto absolute z-40 h-[36px] max-w-[168px] px-2.5 rounded-full bg-[#000000] border flex items-center gap-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.72)] cursor-pointer hover:brightness-110 active:scale-95 transition-all select-none"
+            className="pointer-events-auto absolute z-40 h-[38px] max-w-[172px] px-2.5 rounded-full bg-[#000000] border flex items-center gap-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.72)] cursor-pointer hover:brightness-110 active:scale-95 transition-all select-none"
             title={`Segera dalam ${visibleUpcomingReminderBadge.remainingMinutes} menit: ${visibleUpcomingReminderBadge.title} — Klik untuk buka Jadwal`}
           >
             <CalendarDays
@@ -3694,7 +3820,7 @@ export const CasaIsland: React.FC<CasaIslandProps> = ({
             />
             <span
               style={{ color: satAccent }}
-              className="font-mono text-[10.5px] font-bold tabular-nums leading-normal shrink-0"
+              className="font-display text-[10.5px] font-bold tabular-nums leading-normal shrink-0"
             >
               {visibleUpcomingReminderBadge.remainingMinutes}m
             </span>

@@ -921,6 +921,11 @@ export const mediaSkill: CasaSkill<MediaSkillState> = {
             lastFetchedLyricsKeyRef.current = lyricsTrackKey;
           }
         });
+        if (!isMounted) {
+          unlistenMediaUpdate();
+          unlistenMediaUpdate = undefined;
+          return;
+        }
       } catch (e) {
         console.debug('[MediaSkill] listen media-update:', e);
       }
@@ -964,6 +969,11 @@ export const mediaSkill: CasaSkill<MediaSkillState> = {
             },
           }));
         });
+        if (!isMounted) {
+          unlistenMediaClosed();
+          unlistenMediaClosed = undefined;
+          return;
+        }
       } catch (e) {
         console.debug('[MediaSkill] listen media-session-closed:', e);
       }
@@ -990,12 +1000,21 @@ export const mediaSkill: CasaSkill<MediaSkillState> = {
             };
           });
         });
+        if (!isMounted) {
+          unlistenSpotifyClosed();
+          unlistenSpotifyClosed = undefined;
+          return;
+        }
         unlistenSpotifyOpened = await listen<{ running: boolean; timestamp?: number }>('spotify-opened', (event) => {
           if (!isMounted) return;
           const ts = event.payload?.timestamp || Date.now();
           markSessionInit(ts);
           setState((prev) => ({ ...prev, isSpotifyRunning: true }));
         });
+        if (!isMounted) {
+          unlistenSpotifyOpened();
+          unlistenSpotifyOpened = undefined;
+        }
       } catch (e) {
         console.debug('[MediaSkill] listen spotify events:', e);
       }

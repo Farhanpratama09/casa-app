@@ -16,9 +16,13 @@ import {
   Check,
   Headphones,
   Loader2,
+  ChevronLeft,
   ChevronRight,
   ExternalLink,
   ShieldAlert,
+  Music2,
+  Timer,
+  FolderDown,
   MoonStar,
   Calculator,
   CalendarDays,
@@ -27,12 +31,21 @@ import { useSystemHardware, formatAudioOutputLabel } from '../../../hooks/useSys
 import { useSystemTelemetry } from '../../../hooks/useSystemTelemetry';
 import { BatteryPill } from '../../system/BatteryPill';
 import { playChimeCue, focusIslandWindow } from '../../../utils/tauriBridge';
-import { CASA_THEME_PALETTES, useSettingsStore } from '../../../stores/useSettingsStore';
+import {
+  CASA_THEME_PALETTES,
+  DEFAULT_QUICK_CONTROL_SLOTS,
+  useSettingsStore,
+  type ControlQuickSlotId,
+  type ToggleableModuleId,
+} from '../../../stores/useSettingsStore';
+
+export type { ControlQuickSlotId };
 
 export interface Mode6ControlCenterViewProps {
   onOpenMusic?: () => void;
   podHostEl?: HTMLDivElement | null;
   capsuleWidth?: number;
+  quickControlSlots?: ControlQuickSlotId[];
   isWifiPodOpen?: boolean;
   isBtPodOpen?: boolean;
   onToggleWifiPod?: () => void;
@@ -145,7 +158,7 @@ const SmoothOledSlider: React.FC<SmoothSliderProps> = ({
       </div>
 
       {/* Right Tabular Percentage */}
-      <span className="shrink-0 min-w-[28px] text-right text-[10px] font-semibold font-sans tabular-nums text-white/80 pointer-events-none">
+      <span className="shrink-0 min-w-[30px] text-right text-[10px] font-semibold font-display tabular-nums text-white/80 pointer-events-none">
         {muted ? 'Mute' : `${clamped}%`}
       </span>
     </div>
@@ -170,46 +183,46 @@ const RadialMetricCard: React.FC<RadialMetricCardProps> = ({
   valueClassName = 'text-white/90',
 }) => {
   const clamped = Math.max(0, Math.min(100, percent));
-  const radius = 13.5;
+  const radius = 15.5;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference * (1 - clamped / 100);
 
   return (
-    <div className="h-[42px] rounded-xl bg-[#0a0a0a] border border-white/[0.06] px-2.5 flex items-center gap-2.5 min-w-0">
-      <div className="relative w-[36px] h-[36px] shrink-0 flex items-center justify-center">
-        <svg className="w-[36px] h-[36px]" viewBox="0 0 36 36" aria-hidden="true">
+    <div className="h-[44px] rounded-xl bg-[#0a0a0a] border border-white/[0.06] px-2.5 flex items-center gap-2.5 min-w-0">
+      <div className="relative w-[38px] h-[38px] shrink-0 flex items-center justify-center">
+        <svg className="w-[38px] h-[38px]" viewBox="0 0 38 38" aria-hidden="true">
           <circle
-            cx={18}
-            cy={18}
+            cx={19}
+            cy={19}
             r={radius}
             fill="none"
             stroke="rgba(255,255,255,0.08)"
-            strokeWidth="3.5"
+            strokeWidth="3"
           />
           <circle
-            cx={18}
-            cy={18}
+            cx={19}
+            cy={19}
             r={radius}
             fill="none"
             stroke={strokeColor}
-            strokeWidth="3.5"
+            strokeWidth="3"
             strokeLinecap="round"
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
-            transform="rotate(-90 18 18)"
+            transform="rotate(-90 19 19)"
             className="transition-[stroke-dashoffset,stroke] duration-500 ease-out"
           />
         </svg>
-        <span className="absolute font-sans text-[7.5px] font-bold tracking-[0.04em] uppercase text-white/55 pointer-events-none select-none">
+        <span className="absolute font-display text-[9.5px] font-semibold tracking-tight uppercase text-white/60 pointer-events-none select-none leading-none">
           {centerLabel}
         </span>
       </div>
 
       <div className="min-w-0 flex-1 flex flex-col justify-center leading-tight">
-        <span className={`font-sans text-[11px] font-bold tabular-nums leading-none ${valueClassName}`}>
+        <span className={`font-display text-[11.5px] font-semibold tabular-nums leading-none ${valueClassName}`}>
           {primaryText}
         </span>
-        <span className="font-sans text-[9px] font-medium text-white/45 tabular-nums truncate mt-0.5 leading-none">
+        <span className="font-sans text-[10px] font-medium text-white/50 tabular-nums truncate mt-0.5 leading-none">
           {secondaryText}
         </span>
       </div>
@@ -220,6 +233,7 @@ const RadialMetricCard: React.FC<RadialMetricCardProps> = ({
 export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
   podHostEl,
   capsuleWidth,
+  quickControlSlots,
   isWifiPodOpen = false,
   isBtPodOpen = false,
   onToggleWifiPod,
@@ -230,7 +244,74 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
 }) => {
   const { settings, updateSettings } = useSettingsStore();
   const themePalette = CASA_THEME_PALETTES[settings.theme] || CASA_THEME_PALETTES.default;
-  const overloadColor = settings.theme === 'default' ? '#EF4444' : themePalette.danger;
+  const overloadColor = themePalette.danger;
+  const [modBarPage, setModBarPage] = useState(0);
+
+  const handleToggleNavModuleVisibility = (moduleKey: ToggleableModuleId) => {
+    playChimeCue('tap');
+    updateSettings((prev) => {
+      const nextHidden = !Boolean(prev.hiddenNavModules?.[moduleKey]);
+      return {
+        ...prev,
+        hiddenNavModules: {
+          ...(prev.hiddenNavModules || {}),
+          [moduleKey]: nextHidden,
+        },
+      };
+    });
+  };
+
+  const allNavModuleSpecs: Array<{
+    key: ToggleableModuleId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    accent: string;
+  }> = [
+    { key: 'music', label: 'Musik', icon: Music2, accent: themePalette.ibadah },
+    { key: 'focus', label: 'Fokus', icon: Timer, accent: themePalette.timer },
+    { key: 'dropZone', label: 'Drop Zone', icon: FolderDown, accent: themePalette.volume },
+    { key: 'ibadah', label: 'Ibadah', icon: MoonStar, accent: themePalette.rest },
+    { key: 'calculator', label: 'Kalkulator', icon: Calculator, accent: themePalette.brightness },
+    { key: 'calendar', label: 'Jadwal', icon: CalendarDays, accent: themePalette.danger },
+  ];
+
+  const enabledNavModules = allNavModuleSpecs.filter(
+    (mod) => settings.enabledModules[mod.key]
+  );
+  const MOD_BAR_PAGE_SIZE = 3;
+  const needsModPagination = enabledNavModules.length > MOD_BAR_PAGE_SIZE;
+  const totalModPages = Math.max(1, Math.ceil(enabledNavModules.length / MOD_BAR_PAGE_SIZE));
+  const safeModPage = Math.min(modBarPage, totalModPages - 1);
+  const visibleNavModules = needsModPagination
+    ? enabledNavModules.slice(
+        safeModPage * MOD_BAR_PAGE_SIZE,
+        safeModPage * MOD_BAR_PAGE_SIZE + MOD_BAR_PAGE_SIZE
+      )
+    : enabledNavModules;
+
+  useEffect(() => {
+    if (modBarPage > totalModPages - 1) {
+      setModBarPage(Math.max(0, totalModPages - 1));
+    }
+  }, [modBarPage, totalModPages]);
+  const activeSlots: ControlQuickSlotId[] = (() => {
+    const sourceSlots =
+      Array.isArray(quickControlSlots) && quickControlSlots.length >= 2
+        ? quickControlSlots
+        : settings.quickControlSlots;
+    const raw =
+      Array.isArray(sourceSlots) && sourceSlots.length >= 2
+        ? sourceSlots
+        : DEFAULT_QUICK_CONTROL_SLOTS;
+    const deduped = Array.from(new Set(raw)).slice(0, 4);
+    return deduped.length >= 2 ? deduped : DEFAULT_QUICK_CONTROL_SLOTS;
+  })();
+  const slotsGridColsClass =
+    activeSlots.length === 2
+      ? 'grid-cols-2'
+      : activeSlots.length === 3
+      ? 'grid-cols-3'
+      : 'grid-cols-4';
   const {
     telemetry,
     wifiNetworks,
@@ -343,7 +424,7 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
 
   const podsMarkup = (
     <div
-      className="pointer-events-none w-[1100px] h-[196px] relative select-none"
+      className="pointer-events-none w-[1100px] h-[208px] relative select-none"
       data-tauri-drag-region="false"
     >
       {/* LEFT SATELLITE POD: WI-FI NETWORK SCANNER & CONNECTOR */}
@@ -366,7 +447,7 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
               onInteractionLock?.();
             }}
             onWheel={(e) => e.stopPropagation()}
-            style={{ top: 15, width: POD_WIDTH, height: 171 }}
+            style={{ top: 15, width: POD_WIDTH, height: 193 }}
             className="pointer-events-auto absolute bg-[#000000] border border-white/[0.12] rounded-2xl p-2.5 flex flex-col gap-2 shadow-[0_12px_32px_rgba(0,0,0,0.9)] overflow-hidden"
           >
             {/* Header */}
@@ -589,12 +670,12 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
                             onChange={(e) => setWifiPassword(e.target.value)}
                             onKeyDown={(e) => e.stopPropagation()}
                             placeholder="Password (8-63 char)..."
-                            className="flex-1 min-w-0 h-5 px-1.5 rounded bg-black/60 border border-white/20 text-[9px] text-white placeholder-white/35 outline-none"
+                            className="flex-1 min-w-0 h-6 px-1.5 rounded bg-black/60 border border-white/20 text-[10px] text-white placeholder-white/35 outline-none"
                           />
                           <button
                             type="submit"
                             disabled={wifiPassword.length < 8 || isBusy}
-                            className="h-5 px-2 rounded bg-white text-black text-[9px] font-semibold cursor-pointer disabled:opacity-40 shrink-0"
+                            className="h-6 px-2 rounded bg-white text-black text-[10px] font-semibold cursor-pointer disabled:opacity-40 shrink-0"
                           >
                             {isBusy ? '...' : 'Join'}
                           </button>
@@ -629,7 +710,7 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
               onInteractionLock?.();
             }}
             onWheel={(e) => e.stopPropagation()}
-            style={{ top: 15, width: POD_WIDTH, height: 171 }}
+            style={{ top: 15, width: POD_WIDTH, height: 193 }}
             className="pointer-events-auto absolute bg-[#000000] border border-white/[0.12] rounded-2xl p-2.5 flex flex-col gap-2 shadow-[0_12px_32px_rgba(0,0,0,0.9)] overflow-hidden"
           >
             {/* Header */}
@@ -794,133 +875,99 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
 
       <div
         data-tauri-drag-region="false"
-        className="w-full h-full bg-[#000000] px-3.5 pt-[2px] pb-[5px] flex flex-col justify-between gap-[2px] select-none"
+        className="w-full h-full bg-[#000000] px-3.5 pt-1.5 pb-2 flex flex-col justify-between gap-1.5 select-none"
       >
-        {/* Header Bar: System Control + Quick Module Chips (Ibadah / Calc) + Active Audio/BT/Battery */}
-        <div className="flex items-center justify-between gap-1.5 h-[16px] px-0.5 shrink-0">
-          <div className="flex items-center gap-1.5 min-w-0 shrink-0">
-            <span className="font-sans text-[8.5px] font-semibold tracking-[0.08em] uppercase text-white/40 leading-none shrink-0">
-              Control
-            </span>
-            <button
-              type="button"
-              data-quick-module-toggle="ibadah"
-              aria-pressed={settings.ibadah.enabled}
-              onClick={(e) => {
-                e.stopPropagation();
-                playChimeCue('tap');
-                updateSettings((prev) => ({
-                  ...prev,
-                  ibadah: { ...prev.ibadah, enabled: !prev.ibadah.enabled },
-                }));
-              }}
-              title={
-                settings.ibadah.enabled
-                  ? 'Nonaktifkan tab modul Ibadah'
-                  : 'Aktifkan tab modul Ibadah'
-              }
-              style={
-                settings.ibadah.enabled
-                  ? settings.theme === 'monochrome'
-                    ? {
-                        borderColor: 'rgba(255, 255, 255, 0.45)',
-                        backgroundColor: 'rgba(255, 255, 255, 0.14)',
-                        color: '#FFFFFF',
-                      }
-                    : {
-                        borderColor: 'rgba(16, 185, 129, 0.48)',
-                        backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                        color: '#10B981',
-                      }
-                  : undefined
-              }
-              className={`inline-flex items-center gap-0.5 px-1.5 h-[14px] rounded-full border text-[8px] font-semibold leading-none cursor-pointer transition-colors active:scale-95 ${
-                settings.ibadah.enabled
-                  ? ''
-                  : 'bg-[#0a0a0a] border-white/[0.10] text-white/45 hover:text-white/80 hover:border-white/[0.20]'
-              }`}
+        {/* Header Bar: KONTROL + Optional Quick Module Toggles + Active BT / Audio Output / Battery */}
+        <div className="flex items-center justify-between gap-2 h-[20px] px-0.5 shrink-0">
+          <span className="font-display text-[9.5px] font-semibold tracking-[0.08em] uppercase text-white/45 leading-none shrink-0">
+            KONTROL
+          </span>
+
+          {settings.showControlModuleBar && enabledNavModules.length > 0 && (
+            <div
+              data-control-module-bar="true"
+              className="flex items-center justify-center gap-1 shrink-0"
+              role="group"
+              aria-label="Visibilitas modul aktif di bar atas"
             >
-              <MoonStar className="w-2 h-2 shrink-0" />
-              <span>Ibadah</span>
-            </button>
-            <button
-              type="button"
-              data-quick-module-toggle="calc"
-              aria-pressed={settings.calculatorEnabled}
-              onClick={(e) => {
-                e.stopPropagation();
-                playChimeCue('tap');
-                updateSettings({ calculatorEnabled: !settings.calculatorEnabled });
-              }}
-              title={
-                settings.calculatorEnabled
-                  ? 'Nonaktifkan tab modul Kalkulator (Calc)'
-                  : 'Aktifkan tab modul Kalkulator (Calc)'
-              }
-              style={
-                settings.calculatorEnabled
-                  ? settings.theme === 'monochrome'
-                    ? {
-                        borderColor: 'rgba(255, 255, 255, 0.45)',
-                        backgroundColor: 'rgba(255, 255, 255, 0.14)',
-                        color: '#FFFFFF',
-                      }
-                    : {
-                        borderColor: 'rgba(251, 146, 60, 0.48)',
-                        backgroundColor: 'rgba(251, 146, 60, 0.14)',
-                        color: '#FB923C',
-                      }
-                  : undefined
-              }
-              className={`inline-flex items-center gap-0.5 px-1.5 h-[14px] rounded-full border text-[8px] font-semibold leading-none cursor-pointer transition-colors active:scale-95 ${
-                settings.calculatorEnabled
-                  ? ''
-                  : 'bg-[#0a0a0a] border-white/[0.10] text-white/45 hover:text-white/80 hover:border-white/[0.20]'
-              }`}
-            >
-              <Calculator className="w-2 h-2 shrink-0" />
-              <span>Calc</span>
-            </button>
-            <button
-              type="button"
-              data-quick-module-toggle="calendar"
-              aria-pressed={settings.calendarEnabled}
-              onClick={(e) => {
-                e.stopPropagation();
-                playChimeCue('tap');
-                updateSettings({ calendarEnabled: !settings.calendarEnabled });
-              }}
-              title={
-                settings.calendarEnabled
-                  ? 'Nonaktifkan tab modul Jadwal & Pengingat (Jadwal)'
-                  : 'Aktifkan tab modul Jadwal & Pengingat (Jadwal)'
-              }
-              style={
-                settings.calendarEnabled
-                  ? settings.theme === 'monochrome'
-                    ? {
-                        borderColor: 'rgba(255, 255, 255, 0.45)',
-                        backgroundColor: 'rgba(255, 255, 255, 0.14)',
-                        color: '#FFFFFF',
-                      }
-                    : {
-                        borderColor: 'rgba(251, 113, 133, 0.48)',
-                        backgroundColor: 'rgba(251, 113, 133, 0.14)',
-                        color: '#FB7185',
-                      }
-                  : undefined
-              }
-              className={`inline-flex items-center gap-0.5 px-1.5 h-[14px] rounded-full border text-[8px] font-semibold leading-none cursor-pointer transition-colors active:scale-95 ${
-                settings.calendarEnabled
-                  ? ''
-                  : 'bg-[#0a0a0a] border-white/[0.10] text-white/45 hover:text-white/80 hover:border-white/[0.20]'
-              }`}
-            >
-              <CalendarDays className="w-2 h-2 shrink-0" />
-              <span>Jadwal</span>
-            </button>
-          </div>
-          <div className="flex items-center justify-end gap-1 min-w-0">
+              {needsModPagination && (
+                <button
+                  type="button"
+                  data-control-mod-prev="true"
+                  disabled={safeModPage <= 0}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playChimeCue('tap');
+                    setModBarPage((p) => Math.max(0, p - 1));
+                  }}
+                  aria-label="Halaman modul sebelumnya"
+                  title="Halaman modul sebelumnya"
+                  className="w-[16px] h-[20px] rounded-full bg-[#0a0a0a] border border-white/[0.08] hover:border-white/[0.18] text-white/65 hover:text-white inline-flex items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-default shrink-0"
+                >
+                  <ChevronLeft className="w-2.5 h-2.5" />
+                </button>
+              )}
+
+              {visibleNavModules.map((mod) => {
+                const ModIcon = mod.icon;
+                const isShownInNav = !Boolean(settings.hiddenNavModules?.[mod.key]);
+                return (
+                  <button
+                    key={mod.key}
+                    type="button"
+                    data-quick-module-toggle={mod.key}
+                    aria-pressed={isShownInNav}
+                    aria-label={mod.label}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleToggleNavModuleVisibility(mod.key);
+                    }}
+                    title={
+                      isShownInNav
+                        ? `${mod.label}: Tampil di bar atas (klik untuk sembunyikan)`
+                        : `${mod.label}: Disembunyikan dari bar atas (klik untuk tampilkan)`
+                    }
+                    style={
+                      isShownInNav
+                        ? {
+                            color: mod.accent,
+                            borderColor: `${mod.accent}55`,
+                            backgroundColor: `${mod.accent}1a`,
+                          }
+                        : undefined
+                    }
+                    className={`w-[24px] h-[20px] rounded-full border inline-flex items-center justify-center cursor-pointer transition-all active:scale-95 shrink-0 ${
+                      isShownInNav
+                        ? ''
+                        : 'bg-[#0a0a0a] border-white/[0.08] text-white/75 opacity-45 hover:opacity-80 hover:border-white/[0.16]'
+                    }`}
+                  >
+                    <ModIcon className="w-[11.5px] h-[11.5px] shrink-0" />
+                  </button>
+                );
+              })}
+
+              {needsModPagination && (
+                <button
+                  type="button"
+                  data-control-mod-next="true"
+                  disabled={safeModPage >= totalModPages - 1}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playChimeCue('tap');
+                    setModBarPage((p) => Math.min(totalModPages - 1, p + 1));
+                  }}
+                  aria-label="Halaman modul berikutnya"
+                  title="Halaman modul berikutnya"
+                  className="w-[16px] h-[20px] rounded-full bg-[#0a0a0a] border border-white/[0.08] hover:border-white/[0.18] text-white/65 hover:text-white inline-flex items-center justify-center cursor-pointer transition-colors disabled:opacity-30 disabled:cursor-default shrink-0"
+                >
+                  <ChevronRight className="w-2.5 h-2.5" />
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-end gap-1.5 min-w-0">
             {telemetry.bluetooth_enabled && connectedBtDevices.length > 0 && (
               <button
                 type="button"
@@ -936,7 +983,9 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
                       : d.name
                   )
                   .join(', ')}
-                className="inline-flex items-center gap-1 px-1.5 h-[14px] rounded-full bg-[#0a0a0a] border border-white/[0.10] hover:border-white/[0.20] text-[8.5px] font-medium text-white/75 leading-none max-w-[92px] cursor-pointer transition-colors"
+                className={`inline-flex items-center gap-1 px-2 h-[18px] rounded-full bg-[#0a0a0a] border border-white/[0.10] hover:border-white/[0.20] text-[10px] font-medium text-white/80 leading-none cursor-pointer transition-colors ${
+                  settings.showControlModuleBar ? 'max-w-[96px]' : 'max-w-[132px]'
+                }`}
               >
                 <Bluetooth className="w-2.5 h-2.5 shrink-0" style={{ color: themePalette.bluetooth }} />
                 <span className="truncate">
@@ -950,7 +999,9 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
             )}
 
             <span
-              className="inline-flex items-center gap-1 px-1.5 h-[14px] rounded-full bg-[#0a0a0a] border border-white/[0.10] text-[8.5px] font-medium text-white/80 leading-none max-w-[92px] shrink-0"
+              className={`inline-flex items-center gap-1 px-2 h-[18px] rounded-full bg-[#0a0a0a] border border-white/[0.10] text-[10px] font-medium text-white/80 leading-none shrink-0 ${
+                settings.showControlModuleBar ? 'max-w-[104px]' : 'max-w-[132px]'
+              }`}
               title={`Audio Output: ${telemetry.audio_device_name}`}
             >
               {telemetry.audio_output_kind === 'bluetooth' ? (
@@ -973,206 +1024,225 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
           </div>
         </div>
 
-        {/* Row 1: 4 Tactile Toggle Cards (OLED #0a0a0a base + semantic accents) */}
-        <div className="grid grid-cols-4 gap-1.5 shrink-0">
-          {/* 1. Wi-Fi (Teal #2DD4BF when active) */}
-          <div
-            style={
-              telemetry.wifi_enabled
-                ? {
-                    color: themePalette.wifi,
-                    borderColor: `${themePalette.wifi}80`,
-                    boxShadow: `0 0 12px ${themePalette.wifi}24`,
+        {/* Row 1: Dynamic 2–4 Tactile Quick Control Cards (OLED #0a0a0a base + semantic accents) */}
+        <div
+          data-control-quick-grid="true"
+          className={`grid ${slotsGridColsClass} gap-2 shrink-0`}
+        >
+          {activeSlots.map((slotId) => {
+            if (slotId === 'wifi') {
+              return (
+                <div
+                  key="wifi"
+                  style={
+                    telemetry.wifi_enabled
+                      ? {
+                          color: themePalette.wifi,
+                          borderColor: `${themePalette.wifi}80`,
+                          boxShadow: `0 0 12px ${themePalette.wifi}24`,
+                        }
+                      : undefined
                   }
-                : undefined
-            }
-            className={`h-[36px] rounded-xl border flex flex-col items-stretch justify-between p-[2.5px] transition-all bg-[#0a0a0a] ${
-              telemetry.wifi_enabled
-                ? ''
-                : 'text-white/65 border-white/[0.08] hover:border-white/[0.16]'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                playChimeCue('tap');
-                toggleWifi();
-              }}
-              title="Toggle Wi-Fi Windows"
-              className="flex-1 flex items-center justify-center gap-1 rounded-lg hover:bg-white/[0.05] cursor-pointer active:scale-95"
-            >
-              {telemetry.wifi_enabled ? (
-                <Wifi className="w-3 h-3 shrink-0" />
-              ) : (
-                <WifiOff className="w-3 h-3 shrink-0" />
-              )}
-              <span className="text-[9.5px] font-semibold tracking-tight leading-none">
-                Wi-Fi
-              </span>
-            </button>
+                  className={`h-[48px] rounded-xl border flex flex-col items-stretch justify-between p-[2.5px] transition-all bg-[#0a0a0a] min-w-0 ${
+                    telemetry.wifi_enabled
+                      ? ''
+                      : 'text-white/65 border-white/[0.08] hover:border-white/[0.16]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playChimeCue('tap');
+                      toggleWifi();
+                    }}
+                    title="Toggle Wi-Fi Windows"
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-lg hover:bg-white/[0.05] cursor-pointer active:scale-95"
+                  >
+                    {telemetry.wifi_enabled ? (
+                      <Wifi className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <WifiOff className="w-3 h-3 shrink-0" />
+                    )}
+                    <span className="font-display text-[10px] font-semibold tracking-tight leading-none">
+                      Wi-Fi
+                    </span>
+                  </button>
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                playChimeCue('tap');
-                onToggleWifiPod?.();
-              }}
-              title={`Buka daftar Wi-Fi (${wifiSubLabel})`}
-              style={
-                telemetry.wifi_enabled
-                  ? {
-                      backgroundColor: `${themePalette.wifi}${isWifiPodOpen ? '40' : '20'}`,
-                      color: themePalette.wifi,
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playChimeCue('tap');
+                      onToggleWifiPod?.();
+                    }}
+                    title={`Buka daftar Wi-Fi (${wifiSubLabel})`}
+                    style={
+                      telemetry.wifi_enabled
+                        ? {
+                            backgroundColor: `${themePalette.wifi}${isWifiPodOpen ? '40' : '20'}`,
+                            color: themePalette.wifi,
+                          }
+                        : undefined
                     }
-                  : undefined
-              }
-              className={`w-full h-[12px] px-1 rounded-md flex items-center justify-center gap-0.5 text-[7.5px] font-medium truncate cursor-pointer transition-colors ${
-                telemetry.wifi_enabled
-                  ? ''
-                  : isWifiPodOpen
-                  ? 'bg-white/20 text-white'
-                  : 'bg-white/[0.06] hover:bg-white/[0.12] text-white/55'
-              }`}
-            >
-              <span className="truncate">{wifiSubLabel}</span>
-              <ChevronRight className="w-2 h-2 shrink-0" />
-            </button>
-          </div>
-
-          {/* 2. Bluetooth (Indigo #6366F1 when active) */}
-          <div
-            style={
-              telemetry.bluetooth_enabled
-                ? {
-                    color: themePalette.bluetooth,
-                    borderColor: `${themePalette.bluetooth}8c`,
-                    boxShadow: `0 0 12px ${themePalette.bluetooth}29`,
-                  }
-                : undefined
+                    className={`w-full h-[18px] px-1.5 rounded-lg flex items-center justify-center gap-0.5 text-[10px] font-medium truncate cursor-pointer transition-colors ${
+                      telemetry.wifi_enabled
+                        ? ''
+                        : isWifiPodOpen
+                        ? 'bg-white/20 text-white'
+                        : 'bg-white/[0.06] hover:bg-white/[0.12] text-white/65'
+                    }`}
+                  >
+                    <span className="truncate leading-none">{wifiSubLabel}</span>
+                    <ChevronRight className="w-2.5 h-2.5 shrink-0" />
+                  </button>
+                </div>
+              );
             }
-            className={`h-[36px] rounded-xl border flex flex-col items-stretch justify-between p-[2.5px] transition-all bg-[#0a0a0a] ${
-              telemetry.bluetooth_enabled
-                ? ''
-                : 'text-white/65 border-white/[0.08] hover:border-white/[0.16]'
-            }`}
-          >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                playChimeCue('tap');
-                toggleBluetooth();
-              }}
-              title="Toggle Bluetooth Windows"
-              className="flex-1 flex items-center justify-center gap-1 rounded-lg hover:bg-white/[0.05] cursor-pointer active:scale-95"
-            >
-              {telemetry.bluetooth_enabled ? (
-                <Bluetooth className="w-3 h-3 shrink-0" />
-              ) : (
-                <BluetoothOff className="w-3 h-3 shrink-0" />
-              )}
-              <span className="text-[9.5px] font-semibold tracking-tight leading-none">
-                BT
-              </span>
-            </button>
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                playChimeCue('tap');
-                onToggleBtPod?.();
-              }}
-              title={`Buka perangkat Bluetooth (${btSubLabel})`}
-              style={
-                telemetry.bluetooth_enabled
-                  ? {
-                      backgroundColor: `${themePalette.bluetooth}${isBtPodOpen ? '40' : '26'}`,
-                      color: themePalette.bluetooth,
+            if (slotId === 'bluetooth') {
+              return (
+                <div
+                  key="bluetooth"
+                  style={
+                    telemetry.bluetooth_enabled
+                      ? {
+                          color: themePalette.bluetooth,
+                          borderColor: `${themePalette.bluetooth}8c`,
+                          boxShadow: `0 0 12px ${themePalette.bluetooth}29`,
+                        }
+                      : undefined
+                  }
+                  className={`h-[48px] rounded-xl border flex flex-col items-stretch justify-between p-[2.5px] transition-all bg-[#0a0a0a] min-w-0 ${
+                    telemetry.bluetooth_enabled
+                      ? ''
+                      : 'text-white/65 border-white/[0.08] hover:border-white/[0.16]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playChimeCue('tap');
+                      toggleBluetooth();
+                    }}
+                    title="Toggle Bluetooth Windows"
+                    className="flex-1 flex items-center justify-center gap-1.5 rounded-lg hover:bg-white/[0.05] cursor-pointer active:scale-95"
+                  >
+                    {telemetry.bluetooth_enabled ? (
+                      <Bluetooth className="w-3 h-3 shrink-0" />
+                    ) : (
+                      <BluetoothOff className="w-3 h-3 shrink-0" />
+                    )}
+                    <span className="font-display text-[10px] font-semibold tracking-tight leading-none">
+                      Bluetooth
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      playChimeCue('tap');
+                      onToggleBtPod?.();
+                    }}
+                    title={`Buka perangkat Bluetooth (${btSubLabel})`}
+                    style={
+                      telemetry.bluetooth_enabled
+                        ? {
+                            backgroundColor: `${themePalette.bluetooth}${isBtPodOpen ? '40' : '26'}`,
+                            color: themePalette.bluetooth,
+                          }
+                        : undefined
                     }
-                  : undefined
-              }
-              className={`w-full h-[12px] px-1 rounded-md flex items-center justify-center gap-0.5 text-[7.5px] font-medium truncate cursor-pointer transition-colors ${
-                telemetry.bluetooth_enabled
-                  ? ''
-                  : isBtPodOpen
-                  ? 'bg-white/20 text-white'
-                  : 'bg-white/[0.06] hover:bg-white/[0.12] text-white/55'
-              }`}
-            >
-              <span className="truncate">{btSubLabel}</span>
-              <ChevronRight className="w-2 h-2 shrink-0" />
-            </button>
-          </div>
-
-          {/* 3. Keep Awake (Amber #F59E0B when active) */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              playChimeCue('tap');
-              toggleStayAwake();
-            }}
-            title="Cegah layar/PC tidur (Keep Awake)"
-            style={
-              telemetry.stay_awake
-                ? {
-                    color: themePalette.awake,
-                    borderColor: `${themePalette.awake}80`,
-                    boxShadow: `0 0 12px ${themePalette.awake}24`,
-                  }
-                : undefined
+                    className={`w-full h-[18px] px-1.5 rounded-lg flex items-center justify-center gap-0.5 text-[10px] font-medium truncate cursor-pointer transition-colors ${
+                      telemetry.bluetooth_enabled
+                        ? ''
+                        : isBtPodOpen
+                        ? 'bg-white/20 text-white'
+                        : 'bg-white/[0.06] hover:bg-white/[0.12] text-white/65'
+                    }`}
+                  >
+                    <span className="truncate leading-none">{btSubLabel}</span>
+                    <ChevronRight className="w-2.5 h-2.5 shrink-0" />
+                  </button>
+                </div>
+              );
             }
-            className={`h-[36px] rounded-xl border bg-[#0a0a0a] flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 cursor-pointer ${
-              telemetry.stay_awake
-                ? ''
-                : 'text-white/65 border-white/[0.08] hover:border-white/[0.16] hover:text-white'
-            }`}
-          >
-            <Coffee className="w-3 h-3" />
-            <span className="text-[9.5px] font-semibold tracking-tight leading-none">
-              Awake
-            </span>
-          </button>
 
-          {/* 4. Master Mute (Rose #F43F5E when muted) */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              playChimeCue('tap');
-              toggleMute();
-            }}
-            title="Toggle Mute Master Audio Windows"
-            style={
-              telemetry.is_muted
-                ? {
-                    color: themePalette.danger,
-                    borderColor: `${themePalette.danger}80`,
-                    boxShadow: `0 0 12px ${themePalette.danger}24`,
+            if (slotId === 'awake') {
+              return (
+                <button
+                  key="awake"
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playChimeCue('tap');
+                    toggleStayAwake();
+                  }}
+                  title="Cegah layar/PC tidur (Keep Awake)"
+                  style={
+                    telemetry.stay_awake
+                      ? {
+                          color: themePalette.awake,
+                          borderColor: `${themePalette.awake}80`,
+                          boxShadow: `0 0 12px ${themePalette.awake}24`,
+                        }
+                      : undefined
                   }
-                : undefined
+                  className={`h-[48px] rounded-xl border bg-[#0a0a0a] flex flex-col items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer min-w-0 ${
+                    telemetry.stay_awake
+                      ? ''
+                      : 'text-white/65 border-white/[0.08] hover:border-white/[0.16] hover:text-white'
+                  }`}
+                >
+                  <Coffee className="w-3.5 h-3.5 shrink-0" />
+                  <span className="font-display text-[10px] font-semibold tracking-tight leading-none">
+                    Awake
+                  </span>
+                </button>
+              );
             }
-            className={`h-[36px] rounded-xl border bg-[#0a0a0a] flex flex-col items-center justify-center gap-0.5 transition-all active:scale-95 cursor-pointer ${
-              telemetry.is_muted
-                ? ''
-                : 'text-white/65 border-white/[0.08] hover:border-white/[0.16] hover:text-white'
-            }`}
-          >
-            {telemetry.is_muted ? (
-              <VolumeX className="w-3 h-3" />
-            ) : (
-              <Volume2 className="w-3 h-3" />
-            )}
-            <span className="text-[9.5px] font-semibold tracking-tight leading-none">
-              Mute
-            </span>
-          </button>
+
+            return (
+              <button
+                key="mute"
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  playChimeCue('tap');
+                  toggleMute();
+                }}
+                title="Toggle Mute Master Audio Windows"
+                style={
+                  telemetry.is_muted
+                    ? {
+                        color: themePalette.danger,
+                        borderColor: `${themePalette.danger}80`,
+                        boxShadow: `0 0 12px ${themePalette.danger}24`,
+                      }
+                    : undefined
+                }
+                className={`h-[48px] rounded-xl border bg-[#0a0a0a] flex flex-col items-center justify-center gap-1 transition-all active:scale-95 cursor-pointer min-w-0 ${
+                  telemetry.is_muted
+                    ? ''
+                    : 'text-white/65 border-white/[0.08] hover:border-white/[0.16] hover:text-white'
+                }`}
+              >
+                {telemetry.is_muted ? (
+                  <VolumeX className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span className="font-display text-[10px] font-semibold tracking-tight leading-none">
+                  Mute
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Row 2: Radial CPU & RAM Telemetry Gauges (grid-cols-2, 36x36px rings) */}
+        {/* Row 2: Radial CPU & RAM Telemetry Gauges */}
         <div
           className="grid grid-cols-2 gap-2 shrink-0"
           aria-label="System CPU and RAM usage"
@@ -1187,8 +1257,8 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
             secondaryText={systemStats.cpu_usage_percent >= 90 ? 'High load' : 'Processor'}
             valueClassName={
               systemStats.cpu_usage_percent >= 90
-                ? 'text-[var(--casa-danger,#EF4444)]'
-                : 'text-[var(--casa-cpu,#E879F9)]'
+                ? 'text-[var(--casa-danger)]'
+                : 'text-[var(--casa-cpu)]'
             }
           />
           <RadialMetricCard
@@ -1203,8 +1273,8 @@ export const Mode6ControlCenterView: React.FC<Mode6ControlCenterViewProps> = ({
             }
             valueClassName={
               systemStats.ram_percent >= 90
-                ? 'text-[var(--casa-danger,#EF4444)]'
-                : 'text-[var(--casa-ram,#A855F7)]'
+                ? 'text-[var(--casa-danger)]'
+                : 'text-[var(--casa-ram)]'
             }
           />
         </div>

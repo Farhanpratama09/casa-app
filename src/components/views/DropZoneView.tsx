@@ -48,7 +48,7 @@ import {
   pickDropZoneFilesNative,
   pickDropZoneFolderNative,
 } from '../../utils/tauriBridge';
-import { useSettingsStore } from '../../stores/useSettingsStore';
+import { useSettingsStore, type CasaThemePalette } from '../../stores/useSettingsStore';
 
 export interface DropZoneViewProps {
   isLockedExpanded?: boolean;
@@ -91,31 +91,31 @@ async function copyTextToClipboard(text: string): Promise<boolean> {
 
 const isLinkItem = (item: DropItem): boolean => item.type === 'link';
 
-const renderCategoryIcon = (item: DropItem, isMonochrome = false) => {
+const renderCategoryIcon = (item: DropItem, palette: CasaThemePalette) => {
   if (item.isDir) {
-    return <Folder className={`w-4 h-4 ${isMonochrome ? 'text-white/80' : 'text-sky-400/85'}`} />;
+    return <Folder className="w-4 h-4" style={{ color: palette.volume }} />;
   }
   if (isLinkItem(item)) {
-    return <Globe className={`w-4 h-4 ${isMonochrome ? 'text-white/85' : 'text-sky-400'}`} />;
+    return <Globe className="w-4 h-4" style={{ color: palette.volume }} />;
   }
   if (item.type === 'text') {
-    return <AlignLeft className={`w-4 h-4 ${isMonochrome ? 'text-white/80' : 'text-sky-400/85'}`} />;
+    return <AlignLeft className="w-4 h-4" style={{ color: palette.volume }} />;
   }
 
   const ext = (item.extension || '').toLowerCase();
   if (AUDIO_EXTENSIONS.has(ext)) {
-    return <Music className={`w-4 h-4 ${isMonochrome ? 'text-white/85' : 'text-sky-400'}`} />;
+    return <Music className="w-4 h-4" style={{ color: palette.volume }} />;
   }
   if (VIDEO_EXTENSIONS.has(ext)) {
-    return <Film className={`w-4 h-4 ${isMonochrome ? 'text-white/80' : 'text-purple-400/90'}`} />;
+    return <Film className="w-4 h-4" style={{ color: palette.ram }} />;
   }
   if (ARCHIVE_EXTENSIONS.has(ext)) {
-    return <FileArchive className={`w-4 h-4 ${isMonochrome ? 'text-white/80' : 'text-amber-400'}`} />;
+    return <FileArchive className="w-4 h-4" style={{ color: palette.timer }} />;
   }
   if (IMAGE_EXTENSIONS.has(ext) || item.type === 'image') {
-    return <ImageIcon className={`w-4 h-4 ${isMonochrome ? 'text-white/85' : 'text-purple-400'}`} />;
+    return <ImageIcon className="w-4 h-4" style={{ color: palette.ram }} />;
   }
-  return <FileText className={`w-4 h-4 ${isMonochrome ? 'text-white/80' : 'text-sky-400/85'}`} />;
+  return <FileText className="w-4 h-4" style={{ color: palette.volume }} />;
 };
 
 const getItemMetaLabel = (item: DropItem): string => {
@@ -399,13 +399,13 @@ const DropShelfCard: React.FC<DropShelfCardProps> = ({
           <div className="flex items-center justify-between gap-1.5 min-w-0">
             <div className="flex items-center gap-1 min-w-0">
               <div className="w-5 h-5 rounded-md bg-[#141417] border border-white/[0.06] flex items-center justify-center shrink-0">
-                {renderCategoryIcon(item, isMonochrome)}
+                {renderCategoryIcon(item, themePalette)}
               </div>
-              <span className="text-[8.5px] font-mono font-semibold tracking-wider text-white/60 uppercase">
+              <span className="font-display text-[9.5px] font-semibold tracking-wider text-white/65 uppercase">
                 TXT
               </span>
             </div>
-            <span className="text-[9px] font-mono text-white/45 truncate tabular-nums">
+            <span className="font-display text-[10px] text-white/50 truncate tabular-nums">
               {getItemMetaLabel(item)}
             </span>
           </div>
@@ -425,13 +425,13 @@ const DropShelfCard: React.FC<DropShelfCardProps> = ({
           <div className="flex items-center justify-between gap-1.5 min-w-0">
             <div className="flex items-center gap-1 min-w-0">
               <div className="w-5 h-5 rounded-md bg-[#141417] border border-white/[0.06] flex items-center justify-center shrink-0">
-                {renderCategoryIcon(item, isMonochrome)}
+                {renderCategoryIcon(item, themePalette)}
               </div>
-              <span className="text-[8.5px] font-mono font-semibold tracking-wider text-white/60 uppercase">
+              <span className="font-display text-[9.5px] font-semibold tracking-wider text-white/65 uppercase">
                 LINK
               </span>
             </div>
-            <span className="text-[9px] font-mono text-white/45 truncate tabular-nums">
+            <span className="font-display text-[10px] text-white/50 truncate tabular-nums">
               {item.domain || linkInfo.badge}
             </span>
           </div>
@@ -439,7 +439,7 @@ const DropShelfCard: React.FC<DropShelfCardProps> = ({
             <span className="text-[11px] font-medium text-white/92 truncate leading-tight">
               {linkInfo.title}
             </span>
-            <span className="text-[9px] font-mono text-white/45 truncate leading-tight">
+            <span className="text-[10px] text-white/45 truncate leading-tight">
               {linkInfo.subtitle}
             </span>
           </div>
@@ -463,7 +463,7 @@ const DropShelfCard: React.FC<DropShelfCardProps> = ({
                 className="w-full h-full object-cover"
               />
             ) : (
-              renderCategoryIcon(item, isMonochrome)
+              renderCategoryIcon(item, themePalette)
             )}
           </div>
 
@@ -471,7 +471,7 @@ const DropShelfCard: React.FC<DropShelfCardProps> = ({
             <span className="text-[11px] font-medium text-white/90 truncate leading-tight">
               {item.title}
             </span>
-            <span className="text-[9.5px] font-mono text-white/45 truncate tabular-nums leading-tight">
+            <span className="font-display text-[10px] text-white/50 truncate tabular-nums leading-tight">
               {getItemMetaLabel(item)}
             </span>
           </div>
@@ -483,11 +483,11 @@ const DropShelfCard: React.FC<DropShelfCardProps> = ({
         data-no-drag="true"
         className="flex items-center justify-between gap-1 pt-1.5 border-t border-white/[0.05]"
       >
-        <div className="flex items-center gap-1 min-w-0 text-white/35">
+        <div className="flex items-center gap-1 min-w-0 text-white/40">
           {canDragOut && <GripVertical className="w-3 h-3 shrink-0" />}
           <span
             data-copy-status={copied ? 'copied' : 'idle'}
-            className={`text-[9px] tracking-tight truncate ${
+            className={`text-[10px] tracking-tight truncate ${
               copied ? 'text-white/90 font-medium' : ''
             }`}
           >
@@ -926,7 +926,7 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
   const rightPodX = 850;
   const connectHpPodMarkup = (
     <div
-      className="pointer-events-none w-[1100px] h-[196px] relative select-none"
+      className="pointer-events-none w-[1100px] h-[212px] relative select-none"
       data-tauri-drag-region="false"
     >
       <AnimatePresence>
@@ -949,14 +949,14 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
               onInteractionLock?.();
             }}
             onWheel={(e) => e.stopPropagation()}
-            style={{ top: 15, width: 204, height: 177 }}
+            style={{ top: 15, width: 204, height: 197 }}
             className="pointer-events-auto absolute bg-[#000000] border border-white/[0.12] rounded-2xl p-2 flex flex-col justify-between gap-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.9)] overflow-hidden"
           >
             {/* Header */}
             <div className="flex items-center justify-between gap-1 pb-1 border-b border-white/[0.08] shrink-0">
               <div className="flex items-center gap-1 min-w-0">
                 <Smartphone className="w-3 h-3 text-white/85 shrink-0" />
-                <span className="text-[9.5px] font-mono font-semibold tracking-wider text-white/90 uppercase truncate">
+                <span className="font-display text-[9.5px] font-semibold tracking-wider text-white/90 uppercase truncate">
                   CONNECT HP
                 </span>
               </div>
@@ -969,7 +969,7 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                       ? 'public'
                       : 'waiting'
                   }
-                  className={`px-1.5 py-[1px] rounded-full text-[8px] font-mono font-semibold border ${
+                  className={`px-1.5 py-[1px] rounded-full font-display text-[9.5px] font-semibold border leading-none ${
                     connectHp.connectedClients > 0
                       ? 'bg-white text-black border-white'
                       : 'bg-white/[0.08] text-white/80 border-white/[0.14]'
@@ -994,9 +994,9 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
               </div>
             </div>
 
-            {/* Middle Body: 100x100 Declarative SVG QR + Controls */}
+            {/* Middle Body: Declarative SVG QR + Readable Controls */}
             <div className="flex items-center gap-2 flex-1 min-h-0">
-              <div className="w-[100px] h-[100px] shrink-0 rounded-lg bg-white p-1 flex items-center justify-center overflow-hidden">
+              <div className="w-[92px] h-[92px] shrink-0 rounded-lg bg-white p-1 flex items-center justify-center overflow-hidden">
                 {connectHp.qrPath && connectHp.qrSize > 0 ? (
                   <svg
                     viewBox={`0 0 ${connectHp.qrSize} ${connectHp.qrSize}`}
@@ -1008,7 +1008,7 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                     <path d={connectHp.qrPath} fill="#000000" />
                   </svg>
                 ) : connectHp.isLoading ? (
-                  <span className="text-[8.5px] font-mono text-black/70 text-center leading-tight">
+                  <span className="text-[10px] font-medium text-black/70 text-center leading-tight">
                     Memuat...
                   </span>
                 ) : (
@@ -1020,14 +1020,14 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                       playChimeCue('tap');
                       void connectHp.startSession();
                     }}
-                    className="px-2 py-1 rounded-md bg-black text-white text-[8.5px] font-mono font-semibold cursor-pointer"
+                    className="px-2 py-1 rounded-md bg-black text-white text-[10px] font-medium cursor-pointer"
                   >
                     Mulai Ulang
                   </button>
                 )}
               </div>
 
-              <div className="flex-1 min-w-0 h-[100px] flex flex-col justify-between gap-1">
+              <div className="flex-1 min-w-0 h-[108px] flex flex-col justify-between gap-1">
                 <select
                   aria-label="Pilih antarmuka jaringan Connect HP"
                   data-connect-hp-iface="true"
@@ -1038,7 +1038,7 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                     e.stopPropagation();
                     void connectHp.selectInterface(e.target.value);
                   }}
-                  className="w-full h-[22px] rounded-md bg-[#111114] border border-white/[0.14] px-1 text-[8px] font-mono text-white outline-none truncate cursor-pointer"
+                  className="w-full h-[24px] rounded-md bg-[#111114] border border-white/[0.14] px-1 text-[10px] font-mono text-white outline-none truncate cursor-pointer"
                 >
                   {connectHp.candidateInterfaces.length === 0 ? (
                     <option value="">Detecting LAN...</option>
@@ -1056,10 +1056,10 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                   data-connect-hp-copy-url="true"
                   disabled={!connectHp.url}
                   onClick={handleCopyConnectUrl}
-                  className="w-full h-[22px] rounded-md bg-white/[0.08] hover:bg-white/[0.16] border border-white/[0.12] px-1.5 text-[8.5px] font-medium text-white flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40"
+                  className="w-full h-[24px] rounded-md bg-white/[0.08] hover:bg-white/[0.16] border border-white/[0.12] px-1.5 text-[10px] font-medium text-white flex items-center justify-center gap-1 cursor-pointer disabled:opacity-40"
                 >
-                  {urlCopied ? <Check className="w-2.5 h-2.5" /> : <Copy className="w-2.5 h-2.5" />}
-                  <span className="truncate">{urlCopied ? 'URL Disalin' : 'Salin URL'}</span>
+                  {urlCopied ? <Check className="w-2.5 h-2.5 shrink-0" /> : <Copy className="w-2.5 h-2.5 shrink-0" />}
+                  <span className="truncate">{urlCopied ? 'Disalin' : 'Salin URL'}</span>
                 </button>
 
                 <button
@@ -1071,34 +1071,34 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                     void connectHp.toggleAutoCopy();
                   }}
                   title="Otomatis salin teks kiriman HP ke Clipboard Windows"
-                  className={`w-full h-[21px] rounded-md border px-1.5 text-[8px] font-mono font-medium truncate cursor-pointer transition-colors ${
+                  className={`w-full h-[23px] rounded-md border px-1.5 text-[9.5px] font-display font-semibold truncate cursor-pointer transition-colors ${
                     connectHp.autoCopyClipboard
                       ? 'bg-white text-black border-white'
-                      : 'bg-white/[0.04] text-white/65 border-white/[0.10] hover:text-white'
+                      : 'bg-white/[0.04] text-white/70 border-white/[0.10] hover:text-white'
                   }`}
                 >
-                  {connectHp.autoCopyClipboard ? 'Auto Copy: ON' : 'Auto Copy: OFF'}
+                  {connectHp.autoCopyClipboard ? 'Auto Copy ON' : 'Auto Copy OFF'}
                 </button>
 
-                <div className="text-[8px] text-white/55 truncate leading-tight">
+                <div className="text-[10px] text-white/60 truncate leading-tight">
                   {connectHp.lastTransferNotice ||
                     (connectHp.connectedClients > 0
-                      ? 'Siap transfer 2 arah'
-                      : 'Scan QR via HP')}
+                      ? 'Siap 2 arah'
+                      : 'Scan QR HP')}
                 </div>
               </div>
             </div>
 
             {/* Footer Diagnostics / Firewall Guide */}
-            <div className="shrink-0 pt-1 border-t border-white/[0.07]">
+            <div className="shrink-0 pt-1.5 border-t border-white/[0.07]">
               {isPublicWarning ? (
                 <div
                   data-connect-hp-public-guide="true"
-                  className="flex items-center justify-between gap-1 text-[8px] text-white/85"
+                  className="flex items-center justify-between gap-1 text-[10px] text-white/85 leading-tight"
                 >
                   <div className="flex items-center gap-1 min-w-0">
-                    <AlertTriangle className="w-2.5 h-2.5 shrink-0 text-white" />
-                    <span className="truncate">Public Wi-Fi · Firewall /</span>
+                    <AlertTriangle className="w-3 h-3 shrink-0 text-white" />
+                    <span className="truncate">Public Wi-Fi</span>
                   </div>
                   <button
                     type="button"
@@ -1113,16 +1113,16 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                   </button>
                 </div>
               ) : connectHp.error ? (
-                <div className="text-[8px] text-white/75 truncate" title={connectHp.error}>
+                <div className="text-[10px] text-white/80 truncate leading-tight" title={connectHp.error}>
                   {connectHp.error}
                 </div>
               ) : (
-                <div className="flex items-center justify-between gap-1 text-[8px] font-mono text-white/45">
+                <div className="flex items-center justify-between gap-1 text-[10px] font-mono text-white/55 leading-tight">
                   <span className="truncate">
                     {connectHp.active ? `${connectHp.ip}:${connectHp.port}` : 'Server standby'}
                   </span>
                   <span className="shrink-0">
-                    {connectHp.active ? `${connectHp.networkCategory} · 10m` : ''}
+                    {connectHp.active ? `${connectHp.networkCategory}` : ''}
                   </span>
                 </div>
               )}
@@ -1183,7 +1183,7 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
         {/* Header Shelf Bar */}
         <div className="flex items-center justify-between gap-1.5 h-[24px] shrink-0">
           <div className="flex items-center gap-1.5 min-w-0 flex-1">
-            <span className="text-[11px] font-medium text-white/80 tabular-nums shrink-0">
+            <span className="font-display text-[10.5px] font-semibold text-white/85 tabular-nums shrink-0">
               {items.length === 0
                 ? 'Drop Zone Shelf'
                 : `${items.length} ${items.length === 1 ? 'item parked' : 'items parked'}`}
@@ -1207,10 +1207,10 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                     playChimeCue('tap');
                   }}
                   title="Pulihkan kartu terakhir yang ditarik keluar (4 detik)"
-                  className="inline-flex items-center gap-1 px-2 py-[1px] rounded-full bg-white/[0.14] hover:bg-white/[0.22] border border-white/25 text-[9.5px] font-medium text-white truncate transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-[1px] rounded-full bg-white/[0.14] hover:bg-white/[0.22] border border-white/25 text-[10px] font-medium text-white truncate transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-2.5 h-2.5 shrink-0" />
-                  <span className="truncate">Dihapus · Urungkan</span>
+                  <span className="truncate">Urungkan</span>
                 </motion.button>
               ) : activeFeedbackBadge ? (
                 <motion.span
@@ -1219,14 +1219,14 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -4 }}
                   transition={{ duration: 0.14 }}
-                  className="px-2 py-[1px] rounded-full bg-white/[0.10] border border-white/[0.12] text-[9.5px] font-medium text-white/85 truncate"
+                  className="px-2 py-[1px] rounded-full bg-white/[0.10] border border-white/[0.12] text-[10px] font-medium text-white/85 truncate"
                 >
                   {activeFeedbackBadge}
                 </motion.span>
               ) : (
                 items.length > 0 && (
-                  <span className="text-[9.5px] text-white/35 truncate">
-                    · Ephemeral · Ctrl+V
+                  <span className="text-[10px] text-white/40 truncate">
+                    · Ctrl+V
                   </span>
                 )
               )}
@@ -1306,10 +1306,10 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                   clearAll();
                 }}
                 title="Bersihkan rak Dropzone"
-                className="inline-flex items-center gap-1 px-2 h-[22px] rounded-full bg-white/[0.04] hover:bg-white/[0.10] border border-white/[0.08] text-[10px] font-medium text-white/60 hover:text-white transition-colors cursor-pointer"
+                aria-label="Bersihkan rak Dropzone"
+                className="w-[24px] h-[22px] rounded-full bg-white/[0.04] hover:bg-white/[0.12] border border-white/[0.08] text-white/60 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <Trash2 className="w-3 h-3 shrink-0" />
-                <span>Clear</span>
               </button>
             )}
           </div>
@@ -1363,22 +1363,29 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
           {items.length === 0 ? (
             <div
               onClick={handlePickFiles}
+              style={
+                showDragTargetHighlight
+                  ? {
+                      borderColor: `${themePalette.bluetooth}99`,
+                      backgroundColor: `${themePalette.bluetooth}14`,
+                    }
+                  : undefined
+              }
               className={`w-full h-full rounded-xl border border-dashed transition-colors flex flex-col items-center justify-center gap-2 cursor-pointer px-4 ${
                 showDragTargetHighlight
-                  ? isMonochrome
-                    ? 'border-white/55 bg-white/[0.06]'
-                    : 'border-indigo-500/60 bg-indigo-500/[0.08]'
+                  ? ''
                   : 'border-white/[0.12] hover:border-white/25 bg-[#0a0a0a]'
               }`}
             >
               <div className="flex items-center gap-2">
                 <Inbox
-                  className={`w-4 h-4 transition-colors ${
+                  style={
                     showDragTargetHighlight
-                      ? isMonochrome
-                        ? 'text-white'
-                        : 'text-indigo-400'
-                      : 'text-white/50'
+                      ? { color: themePalette.bluetooth }
+                      : undefined
+                  }
+                  className={`w-4 h-4 transition-colors ${
+                    showDragTargetHighlight ? '' : 'text-white/50'
                   }`}
                 />
                 <span className="text-[11.5px] font-medium text-white/85">
@@ -1471,13 +1478,13 @@ export const DropZoneView: React.FC<DropZoneViewProps> = ({
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.12 }}
-                className={`pointer-events-none absolute inset-0 rounded-xl border-2 border-dashed backdrop-blur-sm flex items-center justify-center gap-2 ${
-                  isMonochrome
-                    ? 'border-white/55 bg-white/[0.06]'
-                    : 'border-indigo-500/60 bg-indigo-500/[0.08]'
-                }`}
+                style={{
+                  borderColor: `${themePalette.bluetooth}99`,
+                  backgroundColor: `${themePalette.bluetooth}14`,
+                }}
+                className="pointer-events-none absolute inset-0 rounded-xl border-2 border-dashed backdrop-blur-sm flex items-center justify-center gap-2"
               >
-                <Inbox className={`w-4 h-4 ${isMonochrome ? 'text-white' : 'text-indigo-400'}`} />
+                <Inbox className="w-4 h-4" style={{ color: themePalette.bluetooth }} />
                 <span className="text-[11.5px] font-medium text-white/90">
                   Lepaskan file, tautan, atau teks ke Drop Zone
                 </span>

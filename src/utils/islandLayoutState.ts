@@ -12,38 +12,41 @@ export const ISLAND_DIMENSIONS = {
   FLOATING_TUCKED_SENSOR_WIDTH: 140,
   FLOATING_TUCKED_SENSOR_HEIGHT: 18,
   FLOATING_PILL_HOVER_BOTTOM_MARGIN: 6,
-  HOVER_TRANSITION_HYSTERESIS_MS: 220,
-  IDLE_MIN_AWAKE_WIDTH: 180,
-  IDLE_HUD_MIN_WIDTH: 244,
-  ALARM_BANNER_WIDTH: 360,
-  PRAYER_BANNER_WIDTH: 256,
-  REMINDER_BANNER_WIDTH: 296,
-  REMINDER_SATELLITE_MAX_WIDTH: 168,
-  REMINDER_SATELLITE_HEIGHT: 36,
+  HOVER_TRANSITION_HYSTERESIS_MS: 240,
+  IDLE_MIN_AWAKE_WIDTH: 192,
+  IDLE_HUD_MIN_WIDTH: 252,
+  ALARM_BANNER_WIDTH: 368,
+  PRAYER_BANNER_WIDTH: 264,
+  REMINDER_BANNER_WIDTH: 304,
+  REMINDER_SATELLITE_MAX_WIDTH: 172,
+  REMINDER_SATELLITE_HEIGHT: 38,
   REMINDER_SATELLITE_GAP: 8,
   EXPANDED_ALERT_BANNER_EXTRA_HEIGHT: 28,
-  IDLE_PHYSICAL_HEIGHT: 39,
-  IDLE_WINDOW_HEIGHT: 40,
-  FOCUS_PEEK_WIDTH: 420,
-  FOCUS_PEEK_HEIGHT: 84,
-  EXPANDED_MUSIC_DEFAULT_WIDTH: 480,
-  EXPANDED_MUSIC_FIVE_TAB_WIDTH: 540,
-  EXPANDED_MUSIC_DEFAULT_HEIGHT: 186,
+  IDLE_PHYSICAL_HEIGHT: 42,
+  IDLE_WINDOW_HEIGHT: 44,
+  IDLE_CORNER_RADIUS: 18,
+  FOCUS_PEEK_WIDTH: 436,
+  FOCUS_PEEK_HEIGHT: 92,
+  FOCUS_PEEK_CORNER_RADIUS: 22,
+  EXPANDED_CORNER_RADIUS: 26,
+  EXPANDED_MUSIC_DEFAULT_WIDTH: 500,
+  EXPANDED_MUSIC_FIVE_TAB_WIDTH: 560,
+  EXPANDED_MUSIC_DEFAULT_HEIGHT: 206,
   EXPANDED_MUSIC_LYRICS_WIDTH: 640,
-  EXPANDED_MUSIC_LYRICS_HEIGHT: 192,
+  EXPANDED_MUSIC_LYRICS_HEIGHT: 214,
   EXPANDED_PRODUCTIVITY_WIDTH: 600,
-  EXPANDED_PRODUCTIVITY_HEIGHT: 186,
-  EXPANDED_CONTROL_WIDTH: 500,
-  EXPANDED_CONTROL_FIVE_TAB_WIDTH: 540,
-  EXPANDED_CONTROL_HEIGHT: 186,
+  EXPANDED_PRODUCTIVITY_HEIGHT: 206,
+  EXPANDED_CONTROL_WIDTH: 520,
+  EXPANDED_CONTROL_FIVE_TAB_WIDTH: 560,
+  EXPANDED_CONTROL_HEIGHT: 208,
   EXPANDED_IBADAH_WIDTH: 560,
-  EXPANDED_IBADAH_HEIGHT: 186,
-  EXPANDED_CALCULATOR_WIDTH: 540,
-  EXPANDED_CALCULATOR_HEIGHT: 186,
-  EXPANDED_CALENDAR_WIDTH: 560,
-  EXPANDED_CALENDAR_HEIGHT: 216,
+  EXPANDED_IBADAH_HEIGHT: 206,
+  EXPANDED_CALCULATOR_WIDTH: 560,
+  EXPANDED_CALCULATOR_HEIGHT: 208,
+  EXPANDED_CALENDAR_WIDTH: 576,
+  EXPANDED_CALENDAR_HEIGHT: 228,
   EXPANDED_DROPZONE_WIDTH: 580,
-  EXPANDED_DROPZONE_HEIGHT: 192,
+  EXPANDED_DROPZONE_HEIGHT: 212,
   POST_FULLSCREEN_HOVER_COOLDOWN_MS: 450,
 } as const;
 
@@ -132,7 +135,7 @@ export function resolveEffectiveIslandLayout(
     if (input.islandState === 'idle_peek' && input.isFocusHoverPeek) {
       expandedWidth = snapEvenDimension(ISLAND_DIMENSIONS.FOCUS_PEEK_WIDTH);
       expandedHeight = ISLAND_DIMENSIONS.FOCUS_PEEK_HEIGHT;
-      expandedRadius = 20;
+      expandedRadius = ISLAND_DIMENSIONS.FOCUS_PEEK_CORNER_RADIUS;
     } else {
       switch (input.expandedMode) {
         case 'expanded_music':
@@ -146,7 +149,7 @@ export function resolveEffectiveIslandLayout(
           expandedHeight = input.isLyricsOpen
             ? ISLAND_DIMENSIONS.EXPANDED_MUSIC_LYRICS_HEIGHT
             : ISLAND_DIMENSIONS.EXPANDED_MUSIC_DEFAULT_HEIGHT;
-          expandedRadius = 22;
+          expandedRadius = ISLAND_DIMENSIONS.EXPANDED_CORNER_RADIUS;
           break;
         case 'expanded_control':
           expandedWidth = snapEvenDimension(
@@ -155,34 +158,34 @@ export function resolveEffectiveIslandLayout(
               : ISLAND_DIMENSIONS.EXPANDED_CONTROL_WIDTH
           );
           expandedHeight = ISLAND_DIMENSIONS.EXPANDED_CONTROL_HEIGHT;
-          expandedRadius = 22;
+          expandedRadius = ISLAND_DIMENSIONS.EXPANDED_CORNER_RADIUS;
           break;
         case 'expanded_ibadah':
           expandedWidth = snapEvenDimension(ISLAND_DIMENSIONS.EXPANDED_IBADAH_WIDTH);
           expandedHeight = ISLAND_DIMENSIONS.EXPANDED_IBADAH_HEIGHT;
-          expandedRadius = 22;
+          expandedRadius = ISLAND_DIMENSIONS.EXPANDED_CORNER_RADIUS;
           break;
         case 'expanded_calculator':
           expandedWidth = snapEvenDimension(ISLAND_DIMENSIONS.EXPANDED_CALCULATOR_WIDTH);
           expandedHeight = ISLAND_DIMENSIONS.EXPANDED_CALCULATOR_HEIGHT;
-          expandedRadius = 22;
+          expandedRadius = ISLAND_DIMENSIONS.EXPANDED_CORNER_RADIUS;
           break;
         case 'expanded_calendar':
           expandedWidth = snapEvenDimension(ISLAND_DIMENSIONS.EXPANDED_CALENDAR_WIDTH);
           expandedHeight = ISLAND_DIMENSIONS.EXPANDED_CALENDAR_HEIGHT;
-          expandedRadius = 22;
+          expandedRadius = ISLAND_DIMENSIONS.EXPANDED_CORNER_RADIUS;
           break;
         case 'expanded_timer':
         case 'expanded_todo':
           expandedWidth = snapEvenDimension(ISLAND_DIMENSIONS.EXPANDED_PRODUCTIVITY_WIDTH);
           expandedHeight = ISLAND_DIMENSIONS.EXPANDED_PRODUCTIVITY_HEIGHT;
-          expandedRadius = 22;
+          expandedRadius = ISLAND_DIMENSIONS.EXPANDED_CORNER_RADIUS;
           break;
         case 'drop_zone':
         default:
           expandedWidth = snapEvenDimension(ISLAND_DIMENSIONS.EXPANDED_DROPZONE_WIDTH);
           expandedHeight = ISLAND_DIMENSIONS.EXPANDED_DROPZONE_HEIGHT;
-          expandedRadius = 22;
+          expandedRadius = ISLAND_DIMENSIONS.EXPANDED_CORNER_RADIUS;
           break;
       }
 
@@ -229,8 +232,8 @@ export function resolveEffectiveIslandLayout(
     hitboxTopOffset: userTopOffset,
     isTucked: false,
     isExpandedView: false,
-    bottomCornerRadius: 16,
-    topCornerRadius: input.isFloatingMode ? 16 : 0,
+    bottomCornerRadius: ISLAND_DIMENSIONS.IDLE_CORNER_RADIUS,
+    topCornerRadius: input.isFloatingMode ? ISLAND_DIMENSIONS.IDLE_CORNER_RADIUS : 0,
   };
 }
 

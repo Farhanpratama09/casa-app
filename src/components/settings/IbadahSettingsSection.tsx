@@ -287,7 +287,7 @@ export const IbadahSettingsSection: React.FC<IbadahSettingsSectionProps> = ({
               Aktifkan Pengingat Ibadah
             </div>
             <div className="text-[11px] text-white/45 mt-0.5 leading-relaxed">
-              Menambahkan tab <span className="text-white/75 font-medium">Ibadah</span> di Mode 6 dan pengingat waktu sholat offline. Saat nonaktif, tidak ada scheduler latar belakang.
+              Menampilkan tab <span className="text-white/75 font-medium">Ibadah</span> dan pengingat waktu sholat offline. Saat dimatikan, proses pengingat di latar belakang berhenti total.
             </div>
           </div>
         </div>
@@ -425,7 +425,7 @@ export const IbadahSettingsSection: React.FC<IbadahSettingsSectionProps> = ({
                       {item.country} · {item.latitude.toFixed(3)}, {item.longitude.toFixed(3)}
                     </div>
                   </div>
-                  <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded border border-white/[0.12] text-white/70 shrink-0">
+                  <span className="font-display text-[9.5px] font-semibold uppercase px-1.5 py-0.5 rounded border border-white/[0.12] text-white/70 shrink-0">
                     {item.countryCode || 'GEO'}
                   </span>
                 </button>
@@ -571,7 +571,7 @@ export const IbadahSettingsSection: React.FC<IbadahSettingsSectionProps> = ({
                   <span className="text-[10px] text-white/60 font-medium">{label}</span>
                   {entry && (
                     <span
-                      className={`font-mono text-[10.5px] tabular-nums font-bold leading-none ${
+                      className={`font-display text-[10.5px] tabular-nums font-semibold leading-none ${
                         entry.isNext ? 'text-white' : entry.isPassed ? 'text-white/40' : 'text-white/80'
                       }`}
                       title={`Jadwal ${label} setelah koreksi (${entry.timeLabel})`}
@@ -651,7 +651,7 @@ export const IbadahSettingsSection: React.FC<IbadahSettingsSectionProps> = ({
                   }`}
                 >
                   <div className="text-[11px] font-semibold">{opt.title}</div>
-                  <div className="text-[9.5px] text-white/45 mt-0.5 leading-snug">{opt.desc}</div>
+                  <div className="text-[10px] text-white/45 mt-0.5 leading-snug">{opt.desc}</div>
                 </button>
               );
             })}

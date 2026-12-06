@@ -712,6 +712,12 @@ export async function setWindowVisibility(visible: boolean): Promise<void> {
   }
 }
 
+export interface ShortcutUpdateResult {
+  registered: boolean;
+  accelerator: string;
+  reason?: string | null;
+}
+
 export async function getGlobalShortcutStatus(): Promise<boolean> {
   if (!isTauriEnv) return false;
   try {
@@ -719,6 +725,43 @@ export async function getGlobalShortcutStatus(): Promise<boolean> {
   } catch (err) {
     console.warn('[CASA IPC] get_global_shortcut_status failed:', err);
     return false;
+  }
+}
+
+export async function updateGlobalShortcut(
+  enabled: boolean,
+  accelerator: string
+): Promise<ShortcutUpdateResult> {
+  if (!isTauriEnv) {
+    return { registered: enabled, accelerator, reason: null };
+  }
+  try {
+    return await invoke<ShortcutUpdateResult>('update_global_shortcut', {
+      enabled,
+      accelerator,
+    });
+  } catch (err) {
+    console.warn('[CASA IPC] update_global_shortcut failed:', err);
+    return {
+      registered: false,
+      accelerator,
+      reason: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
+export async function setModuleDaemonFlags(
+  musicEnabled: boolean,
+  hardwareEnabled: boolean
+): Promise<void> {
+  if (!isTauriEnv) return;
+  try {
+    await invoke('set_module_daemon_flags', {
+      musicEnabled,
+      hardwareEnabled,
+    });
+  } catch (err) {
+    console.warn('[CASA IPC] set_module_daemon_flags failed:', err);
   }
 }
 
@@ -740,7 +783,7 @@ export async function setAutostartEnabled(enabled: boolean): Promise<boolean> {
 export async function checkAppUpdate(): Promise<AppUpdateCheckResult> {
   if (!isTauriEnv) {
     return {
-      currentVersion: '2.5.1',
+      currentVersion: '2.6.0',
       available: false,
       version: null,
       body: null,
@@ -755,7 +798,7 @@ export async function checkAppUpdate(): Promise<AppUpdateCheckResult> {
 export async function getUpdateNotificationStatus(): Promise<UpdateNotificationStatus> {
   if (!isTauriEnv) {
     return {
-      currentVersion: '2.5.1',
+      currentVersion: '2.6.0',
       latestVersion: null,
       releaseUrl: null,
       releaseNotes: null,
@@ -768,7 +811,7 @@ export async function getUpdateNotificationStatus(): Promise<UpdateNotificationS
     return await invoke<UpdateNotificationStatus>('get_update_notification_status');
   } catch {
     return {
-      currentVersion: '2.5.1',
+      currentVersion: '2.6.0',
       latestVersion: null,
       releaseUrl: null,
       releaseNotes: null,

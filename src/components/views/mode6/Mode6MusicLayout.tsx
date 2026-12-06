@@ -578,15 +578,15 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
   const displayedNativeList = nativeQuery.trim()
     ? [...catalogTopSongs, ...catalogSongs]
     : affinityAsNativeTracks;
-  const resolvedMainWidth = mainBoxWidth ?? (isLyricsOpen ? 640 : 480);
-  const podHeight = isLyricsOpen ? 177 : 171;
+  const resolvedMainWidth = mainBoxWidth ?? (isLyricsOpen ? 640 : 500);
+  const podHeight = isLyricsOpen ? 199 : 191;
   const POD_WIDTH = 204;
   const leftPodX = Math.round(550 - resolvedMainWidth / 2 - 10 - POD_WIDTH);
   const rightPodX = Math.round(550 + resolvedMainWidth / 2 + 10);
 
   const podsMarkup = (
     <div
-      className="pointer-events-none w-[1100px] min-h-[196px] overflow-visible relative select-none"
+      className="pointer-events-none w-[1100px] min-h-[214px] overflow-visible relative select-none"
       data-tauri-drag-region="false"
     >
       {/* LEFT SATELLITE POD: SEARCH (10px gap left of adaptive Mode 6 box) */}
@@ -1451,8 +1451,8 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
             isLyricsOpen ? 'pr-3 border-r border-white/[0.08]' : ''
           }`}
         >
-          {/* Compact Sub-Nav Strip: Player | Playlists + Shuffle / Repeat */}
-          <div className="flex items-center justify-between gap-2 mb-1 shrink-0 h-[18px]">
+          {/* Compact Sub-Nav Strip: Player | Playlists + Output Glyph + Shuffle / Repeat */}
+          <div className="flex items-center justify-between gap-2 mb-1.5 shrink-0 h-[24px]">
             <div className="flex items-center gap-1 bg-[#0a0a0a] border border-white/10 rounded-full p-[2px]">
               {(
                 [
@@ -1470,7 +1470,7 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
                       playChimeCue('tap');
                       setMusicSubTab(tab.id);
                     }}
-                    className={`h-[14px] px-2 rounded-full text-[8.5px] font-semibold tracking-wide transition-colors cursor-pointer ${
+                    className={`h-[19px] px-2.5 rounded-full font-display text-[10px] font-semibold tracking-tight transition-colors cursor-pointer ${
                       active
                         ? 'bg-white text-black'
                         : 'text-zinc-400 hover:text-white'
@@ -1482,19 +1482,19 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
               })}
             </div>
 
-            <div className="flex items-center gap-1 shrink-0 min-w-0">
+            <div className="flex items-center gap-1.5 shrink-0 min-w-0">
               <span
-                className="inline-flex items-center gap-1 px-1.5 h-[18px] rounded-full bg-[#0a0a0a] border border-white/10 text-[8.5px] font-medium text-zinc-300 leading-none max-w-[118px] shrink-0"
-                title={`Audio Output: ${hardwareTelemetry.audio_device_name}`}
+                className="w-[22px] h-[22px] rounded-full bg-[#0a0a0a] border border-white/10 inline-flex items-center justify-center shrink-0"
+                title={`Audio Output: ${hardwareTelemetry.audio_device_name} (${musicAudioOutputLabel})`}
+                aria-label={`Audio Output: ${musicAudioOutputLabel}`}
               >
                 {hardwareTelemetry.audio_output_kind === 'bluetooth' ? (
-                  <Bluetooth className="w-2.5 h-2.5 shrink-0" style={{ color: musicThemePalette.bluetooth }} />
+                  <Bluetooth className="w-3 h-3 shrink-0" style={{ color: musicThemePalette.bluetooth }} />
                 ) : hardwareTelemetry.audio_output_kind === 'wired' ? (
-                  <Headphones className="w-2.5 h-2.5 shrink-0" style={{ color: musicThemePalette.volume }} />
+                  <Headphones className="w-3 h-3 shrink-0" style={{ color: musicThemePalette.volume }} />
                 ) : (
-                  <Volume2 className="w-2.5 h-2.5 shrink-0" style={{ color: musicThemePalette.volume }} />
+                  <Volume2 className="w-3 h-3 shrink-0" style={{ color: musicThemePalette.volume }} />
                 )}
-                <span className="truncate tabular-nums">{musicAudioOutputLabel}</span>
               </span>
 
               <button
@@ -1503,14 +1503,14 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
                   e.stopPropagation();
                   handleShuffleAction();
                 }}
-                className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                className={`w-[22px] h-[22px] rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                   effectiveShuffle
                     ? 'bg-white text-black border-white'
                     : 'bg-[#0a0a0a] text-zinc-400 border-white/10 hover:text-white'
                 }`}
                 title={effectiveShuffle ? 'Shuffle: ON (Up Next)' : 'Shuffle: OFF'}
               >
-                <Shuffle className="w-2.5 h-2.5" />
+                <Shuffle className="w-3 h-3" />
               </button>
               <button
                 type="button"
@@ -1518,7 +1518,7 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
                   e.stopPropagation();
                   handleRepeatAction();
                 }}
-                className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+                className={`w-[22px] h-[22px] rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
                   effectiveRepeatMode !== 'off'
                     ? 'bg-white text-black border-white'
                     : 'bg-[#0a0a0a] text-zinc-400 border-white/10 hover:text-white'
@@ -1533,9 +1533,9 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
                 aria-label="Toggle Repeat Mode"
               >
                 {effectiveRepeatMode === 'one' ? (
-                  <Repeat1 className="w-2.5 h-2.5" />
+                  <Repeat1 className="w-3 h-3" />
                 ) : (
-                  <Repeat className="w-2.5 h-2.5" />
+                  <Repeat className="w-3 h-3" />
                 )}
               </button>
             </div>
@@ -1596,7 +1596,7 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
 
                   <div className="min-w-0 flex-1 flex flex-col justify-center">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <h3 className="text-[12px] font-semibold text-white truncate leading-tight">
+                      <h3 className="font-display text-[11.5px] font-semibold text-white truncate leading-snug">
                         {displayedTitle}
                       </h3>
 
@@ -1608,7 +1608,7 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
                             playChimeCue('tap');
                             onOpenSessionPopover();
                           }}
-                          className="text-[8.5px] font-mono text-white/45 hover:text-white cursor-pointer leading-none shrink-0"
+                          className="font-display text-[9.5px] font-medium text-white/45 hover:text-white cursor-pointer leading-none shrink-0"
                           title="Pilih sesi media aktif"
                         >
                           {sessionCount} apps
@@ -1616,7 +1616,7 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
                       )}
                     </div>
 
-                    <p className="text-[10px] text-zinc-400 truncate leading-tight mt-0.5">
+                    <p className="text-[10.5px] text-zinc-400 truncate leading-snug mt-0.5">
                       {nativeAudioError && playbackSource === 'native' ? nativeAudioError : displayedArtist}
                     </p>
                   </div>
@@ -1690,7 +1690,7 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
 
               {/* Row 2: Inline Tactile Scrubber (0:28 [━━━●───] 3:26) */}
               <div className="flex items-center gap-2.5 w-full">
-                <span className="tabular-nums font-mono text-[10.5px] text-zinc-400 w-9 text-left shrink-0 leading-none">
+                <span className="tabular-nums font-display font-medium text-[10px] text-zinc-400 w-9 text-left shrink-0 leading-none">
                   {formatDuration(displayElapsedSec)}
                 </span>
 
@@ -1728,7 +1728,7 @@ export const Mode6MusicLayout: React.FC<Mode6MusicLayoutProps> = ({
                   </div>
                 </div>
 
-                <span className="tabular-nums font-mono text-[10.5px] text-zinc-400 w-9 text-right shrink-0 leading-none">
+                <span className="tabular-nums font-display font-medium text-[10px] text-zinc-400 w-9 text-right shrink-0 leading-none">
                   {displayDurationSec > 0 ? formatDuration(displayDurationSec) : '--:--'}
                 </span>
               </div>

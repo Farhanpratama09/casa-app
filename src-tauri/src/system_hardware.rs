@@ -1898,6 +1898,13 @@ fn read_fullscreen_active() -> bool {
     false
 }
 
+static HARDWARE_DAEMON_ENABLED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(true);
+
+pub fn set_hardware_daemon_enabled(enabled: bool) {
+    HARDWARE_DAEMON_ENABLED.store(enabled, std::sync::atomic::Ordering::Relaxed);
+}
+
 pub fn start_hardware_telemetry_daemon(app: AppHandle) {
     std::thread::Builder::new()
         .name("casa-hardware-telemetry".into())
@@ -1915,6 +1922,19 @@ pub fn start_hardware_telemetry_daemon(app: AppHandle) {
 
             loop {
                 tick_counter = tick_counter.wrapping_add(1);
+
+                // When Control Center hardware module is disabled, park heavy WASAPI/WMI/PnP polling
+                // while keeping lightweight fullscreen HWND detection alive for Smart-Tuck.
+                if !HARDWARE_DAEMON_ENABLED.load(std::sync::atomic::Ordering::Relaxed) {
+                    let fs_active = read_fullscreen_active();
+                    if fs_active != last_telemetry.is_fullscreen_active || tick_counter == 1 {
+                        last_telemetry.is_fullscreen_active = fs_active;
+                        update_cached_telemetry(last_telemetry.clone());
+                        let _ = app.emit("system-telemetry-update", &last_telemetry);
+                    }
+                    std::thread::sleep(Duration::from_millis(750));
+                    continue;
+                }
 
                 // Fast loop (500ms): Caps Lock, Stay Awake & Audio Endpoint Volume/State
                 let is_caps_locked = read_caps_lock_status();

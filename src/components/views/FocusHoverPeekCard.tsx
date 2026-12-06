@@ -91,23 +91,23 @@ export const FocusHoverPeekCard: React.FC<FocusHoverPeekCardProps> = ({
               className="transition-all duration-300"
             />
           </svg>
-          <span className="text-[9px] font-semibold tabular-nums text-white/85">
+          <span className="font-display text-[9.5px] font-semibold tabular-nums text-white/85">
             {formatCompactRingDuration(timer.remainingSeconds)}
           </span>
         </div>
 
         <div className="min-w-0 flex-1 flex flex-col justify-center">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[12px] font-semibold tracking-tight text-white truncate">
+            <span className="font-display text-[11.5px] font-semibold tracking-tight text-white truncate">
               {activeTask ? activeTask.text : timer.mode === 'focus' ? 'Deep Focus' : 'Short Break'}
             </span>
-            <span className="text-[11px] font-medium tabular-nums text-white/90 shrink-0">
+            <span className="font-display text-[10.5px] font-semibold tabular-nums text-white/90 shrink-0">
               {formatDurationClock(timer.remainingSeconds)}
             </span>
           </div>
 
           <div className="flex items-center gap-2 mt-0.5 text-[10px] text-white/55 min-w-0">
-            <span className="inline-flex items-center gap-1 shrink-0 text-white/75">
+            <span className="inline-flex items-center gap-1 shrink-0 text-white/75 tabular-nums">
               <Clock className="w-2.5 h-2.5 text-white/60" />
               ends {finishClock}
             </span>

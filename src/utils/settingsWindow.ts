@@ -2,7 +2,14 @@ import { invoke } from '@tauri-apps/api/core';
 import { getCurrentWebviewWindow, WebviewWindow } from '@tauri-apps/api/webviewWindow';
 import { emit } from '@tauri-apps/api/event';
 
-export type SettingsSectionTarget = 'appearance' | 'behavior' | 'audio' | 'ibadah' | 'system';
+export type SettingsSectionTarget =
+  | 'appearance'
+  | 'modules'
+  | 'shortcuts'
+  | 'audio'
+  | 'ibadah'
+  | 'controls'
+  | 'system';
 
 export const SETTINGS_DEEP_LINK_STORAGE_KEY = 'casa_settings_deep_link_v1';
 export const SETTINGS_NAVIGATE_EVENT = 'casa://settings-navigate';
@@ -14,9 +21,11 @@ const SHARED_WEBVIEW_BROWSER_ARGS =
 
 const VALID_SECTIONS = new Set<SettingsSectionTarget>([
   'appearance',
-  'behavior',
+  'modules',
+  'shortcuts',
   'audio',
   'ibadah',
+  'controls',
   'system',
 ]);
 

@@ -329,7 +329,7 @@ export const CalculatorExpandedView: React.FC = () => {
               setPickerTarget(null);
               setSubMode('calc');
             }}
-            className={`inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full text-[9.5px] font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2.5 py-[3.5px] rounded-full font-display text-[10px] font-semibold transition-colors cursor-pointer ${
               subMode === 'calc'
                 ? 'bg-white text-black'
                 : 'text-white/60 hover:text-white'
@@ -344,7 +344,7 @@ export const CalculatorExpandedView: React.FC = () => {
               playChimeCue('tap');
               setSubMode('convert');
             }}
-            className={`inline-flex items-center gap-1 px-2.5 py-[3px] rounded-full text-[9.5px] font-semibold transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1 px-2.5 py-[3.5px] rounded-full font-display text-[10px] font-semibold transition-colors cursor-pointer ${
               subMode === 'convert'
                 ? 'bg-white text-black'
                 : 'text-white/60 hover:text-white'
@@ -356,11 +356,11 @@ export const CalculatorExpandedView: React.FC = () => {
         </div>
 
         {subMode === 'calc' ? (
-          <span className="text-[8.5px] font-mono text-white/35 tracking-tight">
+          <span className="text-[10px] text-white/40 tracking-tight truncate">
             x → × · Enter salin · Esc hapus
           </span>
         ) : (
-          <div className="flex items-center gap-1 overflow-x-auto">
+          <div className="flex items-center gap-1 flex-nowrap shrink-0">
             {CONVERTER_CATEGORIES.map((cat) => {
               const active = cat.id === category;
               return (
@@ -377,7 +377,7 @@ export const CalculatorExpandedView: React.FC = () => {
                         }
                       : undefined
                   }
-                  className={`px-2 py-[2.5px] rounded-full border text-[9px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-2 py-[3px] rounded-full border text-[10px] font-medium leading-none transition-colors cursor-pointer whitespace-nowrap ${
                     active
                       ? ''
                       : 'bg-[#0a0a0a] border-white/[0.08] text-white/55 hover:text-white/90'
@@ -410,20 +410,20 @@ export const CalculatorExpandedView: React.FC = () => {
                 onFocus={() => void focusIslandWindow()}
                 onChange={(e) => setExpression(e.target.value.replace(/[xX]/g, '*'))}
                 onKeyDown={(e) => handleCalcPhysicalKeyFeedback(e, false)}
-                placeholder="100000 + 10% atau (25 * 4)^2"
+                placeholder="150000 + 10% atau (25 * 4)^2"
                 aria-label="Ekspresi Kalkulator"
-                className="w-full bg-transparent text-[11.5px] font-mono tabular-nums text-white placeholder-white/30 outline-none"
+                className="w-full bg-transparent text-[11px] font-mono tabular-nums text-white placeholder-white/30 outline-none"
               />
             </div>
 
-            <div className="flex-1 min-h-0 rounded-lg bg-[#0a0a0a] border border-white/[0.09] px-2.5 py-1 flex flex-col justify-center">
-              <div className="text-[7.5px] uppercase tracking-[0.08em] font-semibold text-white/40 leading-none mb-0.5">
+            <div className="flex-1 min-h-0 rounded-lg bg-[#0a0a0a] border border-white/[0.09] px-2.5 py-1.5 flex flex-col justify-center">
+              <div className="font-display text-[9.5px] uppercase tracking-[0.06em] font-semibold text-white/45 leading-none mb-1">
                 {calcResult.ok ? 'Hasil Real-Time' : 'Status Ekspresi'}
               </div>
               {calcResult.ok ? (
                 <div
                   data-calc-result="true"
-                  className="text-[19px] font-mono font-bold tabular-nums text-white truncate leading-tight"
+                  className="font-display text-[17px] font-semibold tabular-nums text-white truncate leading-tight"
                 >
                   = {calcResult.formatted}
                 </div>
@@ -542,10 +542,10 @@ export const CalculatorExpandedView: React.FC = () => {
                   className="flex-1 min-w-0 h-full px-2.5 rounded-xl bg-[#0a0a0a] hover:bg-white/[0.06] border border-white/[0.11] text-left flex items-center justify-between gap-1 cursor-pointer transition-colors"
                 >
                   <div className="min-w-0 flex items-center gap-1.5">
-                    <span className="text-[11px] font-mono font-bold text-white shrink-0">
+                    <span className="font-display text-[11px] font-semibold text-white shrink-0">
                       {fromCurrencyMeta.code}
                     </span>
-                    <span className="text-[9.5px] text-white/55 truncate">
+                    <span className="text-[10px] text-white/55 truncate">
                       {fromCurrencyMeta.country}
                     </span>
                   </div>
@@ -569,10 +569,10 @@ export const CalculatorExpandedView: React.FC = () => {
                   className="flex-1 min-w-0 h-full px-2.5 rounded-xl bg-[#0a0a0a] hover:bg-white/[0.06] border border-white/[0.11] text-left flex items-center justify-between gap-1 cursor-pointer transition-colors"
                 >
                   <div className="min-w-0 flex items-center gap-1.5">
-                    <span className="text-[11px] font-mono font-bold text-white shrink-0">
+                    <span className="font-display text-[11px] font-semibold text-white shrink-0">
                       {toCurrencyMeta.code}
                     </span>
-                    <span className="text-[9.5px] text-white/55 truncate">
+                    <span className="text-[10px] text-white/55 truncate">
                       {toCurrencyMeta.country}
                     </span>
                   </div>
@@ -622,8 +622,8 @@ export const CalculatorExpandedView: React.FC = () => {
           {/* Output + Status Badge (Live · HH:MM / Offline Cache) + Copy + Refresh */}
           <div className="flex-1 min-h-0 rounded-xl bg-[#0a0a0a] border border-white/[0.09] px-3 py-2 flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 text-[8.5px] font-medium text-white/50 leading-none mb-1">
-                <span className="uppercase tracking-[0.08em] font-semibold">
+              <div className="flex items-center gap-1.5 text-[10px] font-medium text-white/50 leading-none mb-1">
+                <span className="font-display text-[9.5px] uppercase tracking-[0.06em] font-semibold">
                   {activeCategoryMeta.label}
                 </span>
                 {category === 'currency' && (
@@ -645,14 +645,14 @@ export const CalculatorExpandedView: React.FC = () => {
                             : 'rgba(255,255,255,0.4)',
                         }}
                       />
-                      <span className="font-mono tabular-nums">{fxStatusBadge.label}</span>
+                      <span className="font-display text-[9.5px] font-medium tabular-nums">{fxStatusBadge.label}</span>
                     </span>
                   </>
                 )}
               </div>
               <div
                 data-convert-result="true"
-                className="text-[17px] font-mono font-bold tabular-nums text-white truncate leading-tight"
+                className="font-display text-[15.5px] font-semibold tabular-nums text-white truncate leading-tight"
               >
                 {convertResult ? convertResult.formatted : '—'}
               </div>
@@ -730,7 +730,7 @@ export const CalculatorExpandedView: React.FC = () => {
                 className="w-full bg-transparent text-[10.5px] text-white placeholder-white/35 outline-none"
               />
             </div>
-            <span className="text-[9px] font-mono tabular-nums text-white/45 px-1.5 shrink-0">
+            <span className="font-display text-[10px] font-medium tabular-nums text-white/50 px-1.5 shrink-0">
               {filteredCurrencies.length}
             </span>
             <button
@@ -769,11 +769,11 @@ export const CalculatorExpandedView: React.FC = () => {
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-[10px] font-bold shrink-0">
+                        <span className="font-display text-[10.5px] font-semibold shrink-0">
                           {item.code}
                         </span>
                         <span
-                          className={`text-[9.5px] truncate ${
+                          className={`text-[10px] truncate ${
                             selected ? 'text-black/80 font-medium' : 'text-white/75'
                           }`}
                         >
@@ -781,8 +781,8 @@ export const CalculatorExpandedView: React.FC = () => {
                         </span>
                       </div>
                       <div
-                        className={`text-[8px] truncate ${
-                          selected ? 'text-black/65' : 'text-white/40'
+                        className={`text-[10px] truncate ${
+                          selected ? 'text-black/65' : 'text-white/45'
                         }`}
                       >
                         {item.name}

@@ -143,7 +143,7 @@ export const PureCircleBattery: React.FC<{
       </div>
 
       {showText && (
-        <span className="font-sans font-semibold text-[11.5px] tracking-[-0.02em] tabular-nums text-white leading-none antialiased">
+        <span className="font-display font-semibold text-[10.5px] tracking-[-0.02em] tabular-nums text-white leading-none antialiased">
           {clamped}%
         </span>
       )}
@@ -298,12 +298,15 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
     (song?.is_spotify || (mediaState?.isSpotifyRunning && !mediaState?.is_browser))
   );
 
+  const { settings } = useSettingsStore();
+  const em = settings.enabledModules;
+
   // Akses langsung state timer dari store
   const timerState = useSkillStore((s) => s.skillStates['core.timer']);
   const { addFiveMinutes, dismissAlarm, completeFocusedTodoAndDismiss } = useTimerState();
   const todos: TodoItem[] = useSkillStore((s) => s.skillStates['core.todo']?.todos ?? EMPTY_TODOS);
-  const isTimerActive = Boolean(timerState?.isActive);
-  const isAlarmRinging = Boolean(timerState?.isAlarmRinging);
+  const isTimerActive = em.focus && Boolean(timerState?.isActive);
+  const isAlarmRinging = em.focus && Boolean(timerState?.isAlarmRinging);
   const isTimerPaused = Boolean(timerState?.isPaused);
   const timerRemaining = timerState?.remainingSeconds ?? 0;
   const timerTotal = timerState?.totalSeconds ?? 25 * 60;
@@ -338,8 +341,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
     setMasterVolume,
     setBrightness,
   } = useSystemHardware();
-  const isKeepAwake = Boolean(telemetry.stay_awake);
-  const { settings } = useSettingsStore();
+  const isKeepAwake = em.controlCenter && Boolean(telemetry.stay_awake);
   const idlePillStyle = settings.idlePillStyle;
   const useClockPill = idlePillStyle === 'clock';
   const { stats: systemStats, isLoaded: systemStatsLoaded } = useSystemTelemetry(false);
@@ -426,19 +428,21 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
 
   const prayerStore = usePrayerStore();
   const activePrayerAlert =
-    prayerStore.activeAlert && !prayerStore.activeAlert.suppressVisual
+    em.ibadah && prayerStore.activeAlert && !prayerStore.activeAlert.suppressVisual
       ? prayerStore.activeAlert
       : null;
   const isPrayerAlertVisible = activePrayerAlert !== null;
-  const isReminderAlertVisible = activeReminderAlert !== null;
-  const parkedFileCount = useDropZoneStore((s) => s.items.length);
+  const isReminderAlertVisible = em.calendar && activeReminderAlert !== null;
+  const rawParkedFileCount = useDropZoneStore((s) => s.items.length);
+  const parkedFileCount = em.dropZone ? rawParkedFileCount : 0;
+  const isEffectiveMusicPlaying = em.music && isPlaying;
 
   const companionExpression: CompanionExpression = resolveCompanionExpression({
     isPrayerAlert: isPrayerAlertVisible,
     isAlarmRinging,
     isReminderAlert: isReminderAlertVisible,
     isTimerRunning: isTimerActive && !isTimerPaused,
-    isPlaying,
+    isPlaying: isEffectiveMusicPlaying,
     keepAwake: isKeepAwake,
     hasDropItems: parkedFileCount > 0,
     hasBattery: hasLaptopBattery,
@@ -450,7 +454,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
     !isPrayerAlertVisible &&
     !isAlarmRinging &&
     !isReminderAlertVisible &&
-    !isPlaying &&
+    !isEffectiveMusicPlaying &&
     !isTimerActive &&
     isRestingSleep &&
     !isKeepAwake &&
@@ -465,9 +469,9 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
     ? 'reminder-takeover'
     : hudAlert
     ? 'system-hud'
-    : isPlaying && isTimerActive
+    : isEffectiveMusicPlaying && isTimerActive
     ? 'dual-idle'
-    : isPlaying
+    : isEffectiveMusicPlaying
     ? 'music-idle'
     : isTimerActive
     ? 'timer-idle'
@@ -544,12 +548,12 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
             onExpandSkill?.('core.drop_zone');
           }}
           title={`${parkedFileCount} berkas di Drop Zone (Klik untuk buka)`}
-          className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10.5px] font-medium text-white/80 hover:text-white hover:bg-white/[0.08] transition-colors shrink-0 ${
+          className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium text-white/80 hover:text-white hover:bg-white/[0.08] transition-colors shrink-0 ${
             isExpanded ? 'pointer-events-none' : 'cursor-pointer'
           }`}
         >
           <Paperclip className="w-3 h-3 text-white/65 shrink-0" aria-hidden="true" />
-          <span className="font-mono text-[10.5px] tabular-nums leading-none">
+          <span className="font-display font-semibold text-[10px] tabular-nums leading-none">
             {parkedFileCount}
           </span>
         </button>
@@ -780,12 +784,12 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <span
                 style={{ color: 'var(--casa-timer, #F59E0B)' }}
-                className="font-sans text-[11.5px] font-bold tracking-tight whitespace-nowrap shrink-0"
+                className="font-display text-[11px] font-semibold tracking-tight whitespace-nowrap shrink-0"
               >
                 Time&apos;s Up!
               </span>
               <span className="text-zinc-600 text-[10px] shrink-0">·</span>
-              <span className="font-sans text-[11px] font-medium text-white/90 truncate">
+              <span className="font-sans text-[10.5px] font-medium text-white/90 truncate">
                 {focusedTask ? focusedTask.text : 'Focus Session Complete'}
               </span>
             </div>
@@ -892,7 +896,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
                 {activeReminderAlert.title}
               </span>
               {activeReminderAlert.scheduledTimeHHMM && (
-                <span className="font-mono text-[9.5px] tabular-nums text-white/50 shrink-0">
+                <span className="font-display font-semibold text-[10px] tabular-nums text-white/55 shrink-0">
                   {activeReminderAlert.scheduledTimeHHMM}
                 </span>
               )}
@@ -909,7 +913,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
                 e.stopPropagation();
                 onSnoozeReminder?.();
               }}
-              className="h-[21px] px-2 rounded-full bg-white/[0.10] hover:bg-white/[0.20] border border-white/15 text-white font-sans text-[9.5px] font-semibold transition-colors cursor-pointer active:scale-95 whitespace-nowrap"
+              className="h-[22px] px-2 rounded-full bg-white/[0.10] hover:bg-white/[0.20] border border-white/15 text-white font-sans text-[10px] font-medium transition-colors cursor-pointer active:scale-95 whitespace-nowrap"
               title="Tunda pengingat 5 menit"
             >
               Snooze 5m
@@ -927,7 +931,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
                 backgroundColor: reminderAccentColor,
                 color: '#000000',
               }}
-              className="h-[21px] px-2 rounded-full hover:brightness-95 font-sans text-[9.5px] font-bold transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+              className="h-[22px] px-2 rounded-full hover:brightness-95 font-sans text-[10px] font-semibold transition-all cursor-pointer active:scale-95 whitespace-nowrap"
               title="Tutup pengingat jadwal"
             >
               Dismiss
@@ -1010,7 +1014,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
                       }
                     : undefined
                 }
-                className={`px-1.5 py-[1px] rounded-full border font-mono text-[10px] font-semibold tabular-nums whitespace-nowrap shrink-0 ${
+                className={`px-1.5 py-[1px] rounded-full border font-display text-[10px] font-semibold tabular-nums whitespace-nowrap shrink-0 ${
                   hudAlert.detail.endsWith('%')
                     ? ''
                     : 'bg-white/[0.08] border-white/[0.12] text-white/75'
@@ -1019,7 +1023,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
                 {hudAlert.detail}
               </span>
             ) : (
-              <span className="font-sans text-[11px] font-medium tabular-nums text-white/75 whitespace-nowrap">
+              <span className="font-display text-[11px] font-semibold tabular-nums text-white/80 whitespace-nowrap">
                 {hudAlert.detail}
               </span>
             )
@@ -1047,7 +1051,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
           className="px-3.5 h-full flex items-center gap-2.5"
         >
           {useClockPill ? (
-            <span className="font-mono text-[11px] font-semibold tabular-nums tracking-tight text-white/90 leading-none shrink-0">
+            <span className="font-display text-[11px] font-semibold tabular-nums tracking-tight text-white/95 leading-none shrink-0">
               {timeStr || '19:13'}
             </span>
           ) : (
@@ -1070,7 +1074,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
             }`}
             title={artistName ? `${trackTitle} • ${artistName}` : trackTitle}
           >
-            <MarqueeTrack title={trackTitle} artist={artistName} isPlaying={isPlaying} maxWidth={140} />
+            <MarqueeTrack title={trackTitle} artist={artistName} isPlaying={isPlaying} maxWidth={160} />
             <TwinEqualizerGlyph active={isPlaying} isSpotify={isSpotifyActive} />
           </div>
 
@@ -1110,7 +1114,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
                     strokeDashoffset={ringDashOffset}
                   />
                 </svg>
-                <span className="font-sans text-[11px] font-medium text-white/80 truncate max-w-[74px]">
+                <span className="font-sans text-[10.5px] font-medium text-white/80 truncate max-w-[104px]">
                   {focusedTask.text}
                 </span>
                 <span className="text-white/35 text-[10px]">·</span>
@@ -1128,7 +1132,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
                 aria-hidden="true"
               />
             )}
-            <span className="font-sans font-semibold text-[11.5px] tracking-[-0.02em] tabular-nums leading-none text-white antialiased">
+            <span className="font-display font-semibold text-[11px] tracking-[-0.02em] tabular-nums leading-none text-white antialiased">
               {timerText}
             </span>
           </div>
@@ -1158,7 +1162,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
           >
             <div className="flex items-center h-6 shrink-0 overflow-visible" title="CASA">
               {useClockPill ? (
-                <span className="font-mono text-[11px] font-semibold tabular-nums tracking-tight text-white/90 leading-none">
+                <span className="font-display text-[11px] font-semibold tabular-nums tracking-tight text-white/95 leading-none">
                   {timeStr || '19:13'}
                 </span>
               ) : (
@@ -1198,7 +1202,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
                 </motion.span>
               </div>
             ) : (
-              <MarqueeTrack title={trackTitle} artist={artistName} isPlaying={isPlaying} maxWidth={200} />
+              <MarqueeTrack title={trackTitle} artist={artistName} isPlaying={isPlaying} maxWidth={228} />
             )}
             <TwinEqualizerGlyph active={isPlaying} isSpotify={isSpotifyActive} />
           </div>
@@ -1221,7 +1225,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
         >
           <div className="flex items-center h-6 shrink-0 overflow-visible" title="CASA">
             {useClockPill ? (
-              <span className="font-mono text-[11px] font-semibold tabular-nums tracking-tight text-white/90 leading-none">
+              <span className="font-display text-[11px] font-semibold tabular-nums tracking-tight text-white/95 leading-none">
                 {timeStr || '19:13'}
               </span>
             ) : (
@@ -1264,7 +1268,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
                     strokeDashoffset={ringDashOffset}
                   />
                 </svg>
-                <span className="font-sans text-[11.5px] font-medium text-white/85 truncate max-w-[115px]">
+                <span className="font-sans text-[11px] font-medium text-white/85 truncate max-w-[148px]">
                   {focusedTask.text}
                 </span>
                 <span className="text-white/35 text-[10px]">·</span>
@@ -1282,7 +1286,7 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
                 aria-hidden="true"
               />
             )}
-            <span className="font-sans font-semibold text-[12px] tracking-[-0.02em] tabular-nums leading-none text-white antialiased">
+            <span className="font-display font-semibold text-[11.5px] tracking-[-0.02em] tabular-nums leading-none text-white antialiased">
               {timerText}
             </span>
           </div>
@@ -1314,11 +1318,11 @@ export const IdlePillViewComponent: React.FC<IdlePillViewProps> = ({
             className="flex items-center shrink-0 tabular-nums select-none"
           >
             <div className="flex items-center gap-1.5 whitespace-nowrap tabular-nums">
-              <span className="font-sans font-semibold text-[12.5px] tracking-[-0.02em] text-white tabular-nums antialiased">
+              <span className="font-display font-semibold text-[11.5px] tracking-[-0.02em] text-white tabular-nums antialiased">
                 {timeStr || '19:13'}
               </span>
               <span className="text-zinc-600 select-none">·</span>
-              <span className="font-sans font-normal text-[11.5px] tracking-[-0.02em] text-zinc-400 tabular-nums antialiased">
+              <span className="font-sans font-normal text-[10.5px] tracking-[-0.01em] text-zinc-400 tabular-nums antialiased">
                 {dateStr}
               </span>
             </div>

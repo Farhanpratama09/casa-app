@@ -3,11 +3,18 @@ import { CasaAudioProvider } from './context/CasaAudioContext';
 import { CasaIsland } from './components/CasaIsland';
 import { DevTriggerBar } from './components/views/DevTriggerBar';
 import { IslandMode, CompactSubtype } from './types/island';
-import { toggleGamingMode, playChimeCue } from './utils/tauriBridge';
+import {
+  toggleGamingMode,
+  playChimeCue,
+  setModuleDaemonFlags,
+  updateGlobalShortcut,
+} from './utils/tauriBridge';
 import { getCurrentWindowLabel } from './utils/settingsWindow';
-import { initializeSkillsEngine } from './skills';
+import { initializeSkillsEngine, reconcileSkillsWithModules } from './skills';
 import { startPrayerSchedulerEngine } from './features/ibadah/prayerStore';
 import { startCalendarSchedulerEngine } from './features/calendar/calendarStore';
+import { useSettingsStore } from './stores/useSettingsStore';
+import { useConnectHpStore } from './stores/useConnectHpStore';
 
 const DesktopSettingsWindow = React.lazy(() =>
   import('./components/settings/DesktopSettingsWindow').then((mod) => ({
@@ -27,6 +34,7 @@ function MainIslandApp() {
   const [compactSubtype, setCompactSubtype] = useState<CompactSubtype>('charging');
   const [isGamingMode, setIsGamingMode] = useState<boolean>(false);
   const [showDevTrigger, setShowDevTrigger] = useState<boolean>(false);
+  const { settings } = useSettingsStore();
 
   // Start single Prayer & Calendar Scheduler Engines ONLY in main island window (0 background work when disabled/empty)
   useEffect(() => {
@@ -37,6 +45,31 @@ function MainIslandApp() {
       stopCalendar();
     };
   }, []);
+
+  // Reconcile frontend skill polling & Rust background daemons whenever enabledModules changes
+  useEffect(() => {
+    reconcileSkillsWithModules(settings.enabledModules);
+    void setModuleDaemonFlags(
+      settings.enabledModules.music,
+      settings.enabledModules.controlCenter
+    );
+    if (!settings.enabledModules.dropZone && useConnectHpStore.getState().active) {
+      void useConnectHpStore.getState().stopSession();
+    }
+  }, [
+    settings.enabledModules.music,
+    settings.enabledModules.focus,
+    settings.enabledModules.dropZone,
+    settings.enabledModules.controlCenter,
+  ]);
+
+  // Synchronize Quick Minimize global shortcut with Rust backend in real time
+  useEffect(() => {
+    void updateGlobalShortcut(
+      settings.quickMinimizeShortcutEnabled,
+      settings.quickMinimizeShortcut
+    );
+  }, [settings.quickMinimizeShortcutEnabled, settings.quickMinimizeShortcut]);
 
   const handleToggleDevTrigger = () => {
     if (!import.meta.env.DEV) return;

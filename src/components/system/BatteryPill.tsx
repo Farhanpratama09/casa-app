@@ -1,6 +1,7 @@
 import React from 'react';
 import { Zap } from 'lucide-react';
 import { BatteryTelemetry } from '../../hooks/useSystemTelemetry';
+import { useSettingsStore } from '../../stores/useSettingsStore';
 
 export interface BatteryPillProps {
   battery: BatteryTelemetry;
@@ -28,6 +29,8 @@ export const BatteryPill: React.FC<BatteryPillProps> = ({
   size = 15,
   className = '',
 }) => {
+  const { palette } = useSettingsStore();
+
   if (!battery.has_battery) {
     return null;
   }
@@ -43,13 +46,13 @@ export const BatteryPill: React.FC<BatteryPillProps> = ({
   const isLow = !isChargingOrPlugged && !isCritical && (battery.status === 'low' || clamped <= 20);
 
   const ringColor = isChargingOrPlugged
-    ? '#22c55e'
+    ? palette.batteryNormal
     : isCritical
-    ? '#ef4444'
+    ? palette.batteryCritical
     : isLow
-    ? '#f59e0b'
-    : '#22c55e';
-  const boltColor = '#facc15';
+    ? palette.batteryLow
+    : palette.batteryNormal;
+  const boltColor = palette.batteryBolt;
 
   const tooltipLabel = `${clamped}% · ${STATUS_TEXT[battery.status]}`;
 
@@ -108,7 +111,7 @@ export const BatteryPill: React.FC<BatteryPillProps> = ({
 
       {showPercentage && (
         <span
-          className="font-sans text-[10.5px] font-semibold tracking-[-0.02em] tabular-nums leading-none antialiased"
+          className="font-display text-[10.5px] font-semibold tracking-[-0.02em] tabular-nums leading-none antialiased"
           style={{ color: isCritical || isLow ? ringColor : 'rgba(255,255,255,0.92)' }}
         >
           {clamped}%

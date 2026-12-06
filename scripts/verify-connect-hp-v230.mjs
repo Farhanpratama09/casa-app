@@ -134,13 +134,19 @@ async function runSuiteA(viteServer) {
     'useDropZoneStore.ts implements recursive webkitGetAsEntry/readEntries loop folder drag-in pipeline & exact >25 MB warning'
   );
 
+  const settingsStoreSrc = fs.readFileSync(path.resolve('src/stores/useSettingsStore.ts'), 'utf8');
   check(
-    batteryPillSrc.includes('#22c55e') &&
-      batteryPillSrc.includes('#f59e0b') &&
-      batteryPillSrc.includes('#ef4444') &&
-      batteryPillSrc.includes('#facc15') &&
+    batteryPillSrc.includes('useSettingsStore') &&
+      batteryPillSrc.includes('palette.batteryNormal') &&
+      batteryPillSrc.includes('palette.batteryLow') &&
+      batteryPillSrc.includes('palette.batteryCritical') &&
+      batteryPillSrc.includes('palette.batteryBolt') &&
+      settingsStoreSrc.includes('#22c55e') &&
+      settingsStoreSrc.includes('#f59e0b') &&
+      settingsStoreSrc.includes('#ef4444') &&
+      settingsStoreSrc.includes('#facc15') &&
       docsHtml.includes('stroke="#22c55e"'),
-    'Battery indicator uses green #22c55e (normal/charging), amber #f59e0b (<=20%), red #ef4444 (<=10%) & yellow lightning bolt #facc15 synced to docs/'
+    'Battery indicator uses theme-adaptive CASA_THEME_PALETTES tokens (#22c55e/#f59e0b/#ef4444/#facc15 default, pure white monochrome) synced to docs/'
   );
 
   check(
@@ -453,7 +459,7 @@ async function runSuiteB() {
       'DropZone header exposes Connect HP, Paste, + File, and + Folder actions'
     );
 
-    // Click Connect HP -> mounts Right Satellite Pod (204x177 at x=850..1054) + 2nd HitRect + Public warning
+    // Click Connect HP -> mounts Right Satellite Pod (204x197 at x=850..1054) + 2nd HitRect + Public warning
     await page.click('[data-dropzone-connect-hp="true"]');
     await new Promise((r) => setTimeout(r, 350));
 
@@ -480,7 +486,7 @@ async function runSuiteB() {
     check(
       podAudit.startCalls === 1 &&
         podAudit.podWidth === 204 &&
-        podAudit.podHeight === 177 &&
+        podAudit.podHeight === 197 &&
         podAudit.podLeft >= 848 &&
         podAudit.podLeft > podAudit.mainRight &&
         podAudit.podRight <= 1060 &&
@@ -489,8 +495,8 @@ async function runSuiteB() {
         podAudit.hitboxCount === 2 &&
         podAudit.rightHitbox?.center_offset_x === 402 &&
         podAudit.rightHitbox?.width === 204 &&
-        podAudit.rightHitbox?.height === 178,
-      'Right Satellite Pod (204x177 at x=850..1054) mounts with SVG QR, Public guide & 2nd HitRect (center_offset_x=402)',
+        podAudit.rightHitbox?.height === 198,
+      'Right Satellite Pod (204x197 at x=850..1054) mounts with SVG QR, Public guide & 2nd HitRect (center_offset_x=402)',
       JSON.stringify(podAudit)
     );
 

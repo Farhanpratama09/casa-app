@@ -370,11 +370,11 @@ export const IbadahExpandedView: React.FC = () => {
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <MapPin className="w-3 h-3 text-white/45 shrink-0" aria-hidden="true" />
-            <span className="text-[12px] font-semibold tracking-tight text-white truncate">
+            <span className="font-display text-[11.5px] font-semibold tracking-tight text-white truncate">
               {settings.ibadah.city}
             </span>
             {settings.ibadah.countryCode && (
-              <span className="text-[8.5px] font-mono uppercase px-1.5 py-[1px] rounded bg-white/[0.06] border border-white/[0.10] text-white/60 shrink-0">
+              <span className="font-display text-[9.5px] font-semibold uppercase px-1.5 py-[1px] rounded bg-white/[0.06] border border-white/[0.10] text-white/65 shrink-0">
                 {settings.ibadah.countryCode}
               </span>
             )}
@@ -394,7 +394,7 @@ export const IbadahExpandedView: React.FC = () => {
               />
             </button>
           </div>
-          <div className="flex items-center gap-1.5 text-[9.5px] font-mono text-white/45 mt-0.5 truncate">
+          <div className="flex items-center gap-1.5 text-[10px] text-white/50 mt-0.5 truncate">
             <span>{schedule?.resolvedMethodLabel ?? 'Menghitung...'}</span>
             <span className="text-white/25">·</span>
             <span>{schedule?.madhabLabel ?? "Syafi'i"}</span>
@@ -413,7 +413,7 @@ export const IbadahExpandedView: React.FC = () => {
             <div className="flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/[0.07] border border-white/25">
               <span
                 style={{ color: sky.activeHex }}
-                className="text-[11px] font-bold tracking-tight whitespace-nowrap"
+                className="font-display text-[10.5px] font-semibold tracking-tight whitespace-nowrap"
               >
                 Adzan {activeAlert.prayerLabel}
               </span>
@@ -436,7 +436,7 @@ export const IbadahExpandedView: React.FC = () => {
                   backgroundColor: sky.activeHex,
                   color: '#000000',
                 }}
-                className="h-[20px] px-2.5 rounded-full text-[9.5px] font-bold inline-flex items-center gap-1 hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                className="h-[22px] px-2.5 rounded-full text-[10px] font-semibold inline-flex items-center gap-1 hover:opacity-90 active:scale-95 transition-all cursor-pointer"
                 title={
                   activeAlert.audioMode === 'visual'
                     ? 'Tutup pengingat ibadah'
@@ -451,11 +451,11 @@ export const IbadahExpandedView: React.FC = () => {
             <div className="text-right">
               <div
                 style={{ color: sky.activeHex }}
-                className="text-[9px] font-mono font-semibold uppercase tracking-widest leading-none opacity-85"
+                className="text-[9.5px] font-display font-semibold uppercase tracking-wider leading-none opacity-85"
               >
                 {nextHeading}
               </div>
-              <div className="text-[16px] font-mono font-bold tabular-nums tracking-tight text-white leading-tight mt-0.5">
+              <div className="text-[14.5px] font-display font-semibold tabular-nums tracking-tight text-white leading-tight mt-0.5">
                 -{countdownLabel}
               </div>
             </div>
@@ -679,7 +679,7 @@ export const IbadahExpandedView: React.FC = () => {
                 >
                   <span
                     style={isHighlighted ? { color: sky.activeHex } : undefined}
-                    className={`text-[9.5px] leading-none truncate ${
+                    className={`text-[10.5px] leading-none truncate ${
                       isHighlighted
                         ? 'font-semibold'
                         : isPassed
@@ -690,7 +690,7 @@ export const IbadahExpandedView: React.FC = () => {
                     {item.label}
                   </span>
                   <span
-                    className={`font-mono text-[12px] font-bold tabular-nums leading-tight mt-0.5 ${
+                    className={`font-display text-[11.5px] font-semibold tabular-nums leading-tight mt-0.5 ${
                       isHighlighted ? 'text-white' : 'text-white/90'
                     }`}
                   >
@@ -699,7 +699,7 @@ export const IbadahExpandedView: React.FC = () => {
                   {isHighlighted && (
                     <span
                       style={{ color: sky.activeHex }}
-                      className="text-[8px] font-mono font-semibold tracking-widest uppercase leading-none mt-0.5"
+                      className="text-[9.5px] font-display font-semibold tracking-wider uppercase leading-none mt-0.5"
                     >
                       NEXT
                     </span>

@@ -27,7 +27,7 @@ Setiap implementasi fitur dari `v2.1.3` hingga `v2.5.0` **wajib** mematuhi lima 
 
 ---
 
-## 2. Ringkasan Peta Versi (`v2.1.3` – `v2.5.0`)
+## 2. Ringkasan Peta Versi (`v2.1.3` – `v2.6.0`)
 
 | Versi | Nama Rilis | Fokus Utama | Status |
 |---|---|---|---|
@@ -40,6 +40,7 @@ Setiap implementasi fitur dari `v2.1.3` hingga `v2.5.0` **wajib** mematuhi lima 
 | `v2.3.2` | *Security Hardening & SmartScreen Guide* | Middleware Axum auth/body-limit/MOTW Connect HP, pinned SHA-256 `yt-dlp`, OAuth PKCE + DPAPI, Shell/COM hardening, capability split, `SECURITY_BASELINE.md`, & kartu panduan inline SmartScreen web showcase | `[DONE]` |
 | `v2.4.0` | *Quick Calculator, Instant Converter, Hybrid 6-Tab Nav & Adaptive Wi-Fi* | Kalkulator 2-kolom keypad aman (`0 eval()`), konverter satuan & kurs real-time 163 negara (`localhost` cache 30m), navigasi 6-tab Hybrid Morphing pil kaca gelap + ikon menyala (`Kontrol` paling kanan), toggle cepat modul, ikon stopwatch Focus, mata Dropzone `◈ ♥`, & Wi-Fi Adaptive Auth/Rollback/802.1X/Captive Portal | `[DONE]` |
 | `v2.5.0` | *Calendar, Smart Reminders & Smart Audio* | Kalender bulanan & CRUD agenda lokal (Zero-Churn), pill satelit kanan `<=5m` & chip header `Mode6TopNav`, `T-0` `◉ ♥` + *Snooze 5m*, tombol kontekstual `Hari Ini`, `Sen–Jum`, Core Audio *ducking* `12%` multi-endpoint + `PlaySoundW` `0.85` + Adzan SMTC auto-pause/resume, bypass autoplay WebView2, & paritas `docs/` | `[DONE]` |
+| `v2.6.0` | *Visual Overhaul, Spring Physics, Module Controls & Quick Minimize* | Font lokal Montserrat + Poppins `.woff2`, geometri konsentris (`42px`/`206–228px`/`26px`), Framer Motion spring physics, sakelar modul (`enabledModules` + `hiddenNavModules`) & ikon murni `24×20px` + paginasi `< >` di header Kontrol, slot Quick Controls (2–4), Quick Minimize global dinamis non-fokus, 7 tab Settings + legenda kontrol ala game, & paritas 1:1 `docs/` | `[DONE]` |
 
 ---
 
@@ -157,6 +158,15 @@ Setiap implementasi fitur dari `v2.1.3` hingga `v2.5.0` **wajib** mematuhi lima 
    - Saat *Idle* dan sisa waktu `<= 5 menit`, badge tampil sebagai **pill satelit kanan terpisah** (`36 px` tinggi, maks `168 px`, celah `8 px` di `hitRects` via `computeReminderSatelliteBounds`, menjaga equalizer/lirik `IdlePillView.tsx` tetap bersih); saat *Expanded* di tab lain, tampil sebagai **chip ringkas** di header `Mode6TopNav.tsx`.
    - Saat `T-0` tiba, kapsul menampilkan ekspresi `◉ ♥` (`reminder_t0` di bawah `alarm` dan di atas `dual_active`), tombol **`Snooze 5m`** dan **`Dismiss`**, menghormati Fullscreen `smart-tuck`/`total-hide`, serta mensintesis chime `PlaySoundW` (`0.85` peak, fallback Web Audio + bypass `--autoplay-policy=no-user-gesture-required` di `tauri.conf.json`).
    - Core Audio *ducking* multi-endpoint (`EnumAudioEndpoints(eRender, DEVICE_STATE_ACTIVE)`, menangani `RPC_E_CHANGED_MODE`) menurunkan sesi eksternal ke **`12%`** dan memaksa sesi CASA ke **`100%`** selama alarm Timer / Kalender `T-0` aktif, sedangkan Adzan mengambil alih penuh (jeda/lanjut eksplisit SMTC dan melepaskan *ducking*). Paritas `docs/` terverifikasi via [verify-calendar-v250.mjs](../scripts/verify-calendar-v250.mjs) & [verify-docs-showcase.mjs](../scripts/verify-docs-showcase.mjs).
+
+---
+
+### `v2.6.0` — Visual Overhaul (Montserrat + Poppins), Spring Physics, Module Controls & Quick Minimize `[DONE]`
+**Tujuan:** Menyegarkan proporsi visual kapsul agar lebih lega dan lembut, memigrasikan tipografi lokal `.woff2`, menyederhanakan kepadatan tiap modul, serta menghadirkan kontrol modul hemat resource, kustomisasi slot Control Center, dan pintasan Quick Minimize dinamis non-fokus.
+
+1. **Fase 1 — Fondasi Visual & Spring Physics:** Bundel lokal `@fontsource/montserrat` & `@fontsource/poppins` (`latin` 400–700, patuh CSP `font-src 'self' data:;`), geometri konsentris (`42px` idle, `206–228px` Mode 6, radius `18px/22px/26px`), hairline border adaptif `CASA_THEME_PALETTES`, serta Framer Motion `spring` terkalibrasi pada `CasaIsland.tsx`.
+2. **Fase 2 — Kalibrasi Tipografi & Penyederhanaan Modul:** Floor keterbacaan `>= 10px` (isi) / `>= 9.5px` (badge uppercase), kalibrasi skala Montserrat semibold, grid dinamis 2–4 slot, sub-tombol Wi-Fi/BT `18px`, hover/focus reveal aksi tugas Focus, Connect HP pod `197px`, 6 kategori Konverter 1 baris tanpa scroll, sel kalender `>= 20px`, serta 100% token warna `CASA_THEME_PALETTES` termasuk `BatteryPill` & highlight drag-drop.
+3. **Fase 3 & Polish Akhir — 7 Tab Settings, Lifecycle Modul, Bar Ikon Kontrol, Quick Minimize, Legenda Kontrol & Paritas `docs/`:** Pemisahan master switch `enabledModules` (teardown `MediaSkill`, `timerSkill`, Connect HP, + Rust `set_module_daemon_flags`) dari visibilitas bar tab atas `hiddenNavModules`, bar tombol ikon murni `24×20px` + paginasi `<` `>` (`16×20px`) saat modul aktif > 3 di header `KONTROL` (opsional via `showControlModuleBar`), `quickControlSlots` (2–4 kartu), `update_global_shortcut` dinamis (default `Ctrl+Alt+Space`) dengan Quick Minimize 2-arah non-fokus (`expanded/idle ↔ tucked`), restrukturisasi 7 tab sidebar Settings termasuk tab khusus **Panduan Kontrol** 2-kolom ala game (`<kbd>` dinamis & aksi mouse adaptif `CASA_THEME_PALETTES`), dan paritas 1:1 `docs/` (termasuk `.woff2` lokal di `docs/fonts/`).
 
 ---
 

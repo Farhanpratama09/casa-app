@@ -188,6 +188,8 @@
     ibadahEnabled: false,
     calcEnabled: true,
     calendarEnabled: true,
+    hiddenNavModules: {},
+    ccModPage: 0,
     calcSubMode: 'calc', // 'calc' | 'convert'
     convCategory: 'currency',
     calViewYear: new Date().getFullYear(),
@@ -300,6 +302,9 @@
     m6Eyes: $('vm-m6-eyes'),
     m6EyesBtn: $('vm-m6-eyes-btn'),
     m6TabButtons: Array.from(document.querySelectorAll('[data-m6-tab]')),
+    m6MusicTab: $('vm-m6-music-tab'),
+    m6FocusTab: $('vm-m6-focus-tab'),
+    m6DropzoneTab: $('vm-m6-dropzone-tab'),
     m6IbadahTab: $('vm-m6-ibadah-tab'),
     m6CalcTab: $('vm-m6-calc-tab'),
     m6CalendarTab: $('vm-m6-calendar-tab'),
@@ -326,6 +331,12 @@
     expIbadah: $('vm-exp-ibadah'),
     expCalc: $('vm-exp-calc'),
     expCalendar: $('vm-exp-calendar'),
+    ccModBar: $('vm-cc-mod-bar'),
+    ccModPrev: $('vm-cc-mod-prev'),
+    ccModNext: $('vm-cc-mod-next'),
+    ccToggleMusic: $('vm-cc-toggle-music'),
+    ccToggleFocus: $('vm-cc-toggle-focus'),
+    ccToggleDropzone: $('vm-cc-toggle-dropzone'),
     ccToggleIbadah: $('vm-cc-toggle-ibadah'),
     ccToggleCalc: $('vm-cc-toggle-calc'),
     ccToggleCalendar: $('vm-cc-toggle-calendar'),
@@ -1731,27 +1742,57 @@
       );
     }
 
-    if (el.m6IbadahTab) {
-      el.m6IbadahTab.hidden = !state.ibadahEnabled;
+    const ccNavModules = [
+      { key: 'music', label: 'Musik', enabled: true, tabEl: el.m6MusicTab, btnEl: el.ccToggleMusic },
+      { key: 'focus', label: 'Fokus', enabled: true, tabEl: el.m6FocusTab, btnEl: el.ccToggleFocus },
+      { key: 'dropZone', label: 'Drop Zone', enabled: true, tabEl: el.m6DropzoneTab, btnEl: el.ccToggleDropzone },
+      { key: 'ibadah', label: 'Ibadah', enabled: state.ibadahEnabled, tabEl: el.m6IbadahTab, btnEl: el.ccToggleIbadah },
+      { key: 'calculator', label: 'Kalkulator', enabled: state.calcEnabled, tabEl: el.m6CalcTab, btnEl: el.ccToggleCalc },
+      { key: 'calendar', label: 'Jadwal', enabled: state.calendarEnabled, tabEl: el.m6CalendarTab, btnEl: el.ccToggleCalendar },
+    ];
+    const activeCcModules = ccNavModules.filter((m) => m.enabled);
+    const modPageSize = 3;
+    const totalModPages = Math.max(1, Math.ceil(activeCcModules.length / modPageSize));
+    if (state.ccModPage > totalModPages - 1) {
+      state.ccModPage = Math.max(0, totalModPages - 1);
     }
-    if (el.m6CalcTab) {
-      el.m6CalcTab.hidden = !state.calcEnabled;
+    const needsModPagination = activeCcModules.length > modPageSize;
+    const visibleSliceKeys = new Set(
+      (needsModPagination
+        ? activeCcModules.slice(state.ccModPage * modPageSize, state.ccModPage * modPageSize + modPageSize)
+        : activeCcModules
+      ).map((m) => m.key)
+    );
+
+    if (el.ccModBar) {
+      el.ccModBar.hidden = activeCcModules.length === 0;
     }
-    if (el.m6CalendarTab) {
-      el.m6CalendarTab.hidden = !state.calendarEnabled;
+    if (el.ccModPrev) {
+      el.ccModPrev.hidden = !needsModPagination;
+      el.ccModPrev.disabled = state.ccModPage <= 0;
     }
-    if (el.ccToggleIbadah) {
-      el.ccToggleIbadah.classList.toggle('active', state.ibadahEnabled);
-      el.ccToggleIbadah.setAttribute('aria-pressed', state.ibadahEnabled ? 'true' : 'false');
+    if (el.ccModNext) {
+      el.ccModNext.hidden = !needsModPagination;
+      el.ccModNext.disabled = state.ccModPage >= totalModPages - 1;
     }
-    if (el.ccToggleCalc) {
-      el.ccToggleCalc.classList.toggle('active', state.calcEnabled);
-      el.ccToggleCalc.setAttribute('aria-pressed', state.calcEnabled ? 'true' : 'false');
-    }
-    if (el.ccToggleCalendar) {
-      el.ccToggleCalendar.classList.toggle('active', state.calendarEnabled);
-      el.ccToggleCalendar.setAttribute('aria-pressed', state.calendarEnabled ? 'true' : 'false');
-    }
+
+    ccNavModules.forEach((mod) => {
+      if (!mod.enabled && state.hiddenNavModules[mod.key]) {
+        delete state.hiddenNavModules[mod.key];
+      }
+      const isShownInNav = mod.enabled && !state.hiddenNavModules[mod.key];
+      if (mod.tabEl) {
+        mod.tabEl.hidden = !isShownInNav;
+      }
+      if (mod.btnEl) {
+        mod.btnEl.hidden = !visibleSliceKeys.has(mod.key);
+        mod.btnEl.classList.toggle('active', isShownInNav);
+        mod.btnEl.setAttribute('aria-pressed', isShownInNav ? 'true' : 'false');
+        mod.btnEl.title = isShownInNav
+          ? `${mod.label}: Tampil di bar atas (klik untuk sembunyikan)`
+          : `${mod.label}: Disembunyikan dari bar atas (klik untuk tampilkan)`;
+      }
+    });
     if (el.ccWifiDrawer) {
       el.ccWifiDrawer.hidden = !state.wifiDrawerOpen || variant !== 'control';
     }
@@ -2982,39 +3023,34 @@
   }
 
   function initV240ShowcaseFeatures() {
-    // Quick Module Toggle Chips inside Control Center
-    if (el.ccToggleIbadah) {
-      el.ccToggleIbadah.addEventListener('click', (ev) => {
+    // Quick Nav Visibility Icon Bar inside Control Center (pure icon toggles + < > pagination)
+    const bindNavVisToggle = (btn, key) => {
+      if (!btn) return;
+      btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        state.ibadahEnabled = !state.ibadahEnabled;
-        if (!state.ibadahEnabled && state.expandedTab === 'ibadah') {
-          state.expandedTab = 'control';
-        }
+        state.hiddenNavModules[key] = !state.hiddenNavModules[key];
         syncUI();
       });
-    }
-    if (el.ccToggleCalc) {
-      el.ccToggleCalc.addEventListener('click', (ev) => {
+    };
+    bindNavVisToggle(el.ccToggleMusic, 'music');
+    bindNavVisToggle(el.ccToggleFocus, 'focus');
+    bindNavVisToggle(el.ccToggleDropzone, 'dropZone');
+    bindNavVisToggle(el.ccToggleIbadah, 'ibadah');
+    bindNavVisToggle(el.ccToggleCalc, 'calculator');
+    bindNavVisToggle(el.ccToggleCalendar, 'calendar');
+
+    if (el.ccModPrev) {
+      el.ccModPrev.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        state.calcEnabled = !state.calcEnabled;
-        if (!state.calcEnabled && state.expandedTab === 'calc') {
-          state.expandedTab = 'control';
-        }
-        syncUI();
+        state.ccModPage = Math.max(0, state.ccModPage - 1);
+        syncCapsuleUI();
       });
     }
-    if (el.ccToggleCalendar) {
-      el.ccToggleCalendar.addEventListener('click', (ev) => {
+    if (el.ccModNext) {
+      el.ccModNext.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        state.calendarEnabled = !state.calendarEnabled;
-        if (!state.calendarEnabled) {
-          state.reminderT0Active = false;
-          state.reminderH15Active = false;
-          if (state.expandedTab === 'calendar') {
-            state.expandedTab = 'control';
-          }
-        }
-        syncUI();
+        state.ccModPage += 1;
+        syncCapsuleUI();
       });
     }
 
@@ -3911,7 +3947,7 @@
           ? exeVersion.trim().startsWith('v')
             ? exeVersion.trim()
             : `v${exeVersion.trim()}`
-          : 'v2.5.1';
+          : 'v2.6.0';
       el.downloadSizeText.textContent = `${versionTag} · NSIS Setup (.exe) · ${exeSize}`;
     }
     if (el.downloadCountText) {
@@ -4031,7 +4067,7 @@
       let exeSize = null;
       let exeVersion = null;
       if (v2Release && Array.isArray(v2Release.assets)) {
-        exeVersion = typeof v2Release.tag_name === 'string' ? v2Release.tag_name : 'v2.5.1';
+        exeVersion = typeof v2Release.tag_name === 'string' ? v2Release.tag_name : 'v2.6.0';
         const exeAsset = v2Release.assets.find(
           (a) => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.exe')
         );
@@ -4056,7 +4092,7 @@
         );
       } catch (_err) {}
     } catch (_err) {
-      // Keep static v2.5.1 fallback link & hide download count gracefully when offline/rate-limited
+      // Keep static v2.6.0 fallback link & hide download count gracefully when offline/rate-limited
     }
   }
 

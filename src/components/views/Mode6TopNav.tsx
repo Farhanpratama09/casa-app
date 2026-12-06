@@ -264,7 +264,10 @@ export const Mode6TopNav: React.FC<Mode6TopNavProps> = ({
     requestSilentUpdateCheck(false);
   }, []);
   const isControlCenterTab = currentMode === 'expanded_control';
-  const showHeaderBattery = systemStats.battery.has_battery && !isControlCenterTab;
+  const showHeaderBattery =
+    settings.enabledModules.controlCenter &&
+    systemStats.battery.has_battery &&
+    !isControlCenterTab;
   const hudAlert =
     isControlCenterTab &&
     rawHudAlert &&
@@ -275,19 +278,28 @@ export const Mode6TopNav: React.FC<Mode6TopNavProps> = ({
       : rawHudAlert;
 
   const isMonochrome = settings.theme === 'monochrome';
+  const em = settings.enabledModules;
+  const hiddenNav = settings.hiddenNavModules || {};
 
+  const navModuleTabs: NavTabSpec[] = [
+    ...(em.music && !hiddenNav.music ? [CORE_LEFT_TABS[0]] : []),
+    ...(em.focus && !hiddenNav.focus ? [CORE_LEFT_TABS[1]] : []),
+    ...(em.dropZone && !hiddenNav.dropZone ? [CORE_LEFT_TABS[2]] : []),
+    ...(em.ibadah && !hiddenNav.ibadah ? [IBADAH_NAV_TAB] : []),
+    ...(em.calculator && !hiddenNav.calculator ? [CALCULATOR_NAV_TAB] : []),
+    ...(em.calendar && !hiddenNav.calendar ? [CALENDAR_NAV_TAB] : []),
+  ];
+
+  // Control Center tab stays permanently accessible so users can never lock themselves out
   const navTabs: NavTabSpec[] = [
-    ...CORE_LEFT_TABS,
-    ...(settings.ibadah.enabled ? [IBADAH_NAV_TAB] : []),
-    ...(settings.calculatorEnabled ? [CALCULATOR_NAV_TAB] : []),
-    ...(settings.calendarEnabled ? [CALENDAR_NAV_TAB] : []),
+    ...navModuleTabs,
     CONTROL_NAV_TAB,
   ];
 
   return (
     <header
       onClick={onHeaderClick}
-      className="w-full h-[34px] px-2.5 flex items-center justify-between gap-1.5 bg-[#000000] border-b border-white/[0.08] select-none shrink-0 relative z-30"
+      className="w-full h-[36px] px-3 flex items-center justify-between gap-2 bg-[#000000] border-b border-white/[0.08] select-none shrink-0 relative z-30"
     >
       {/* Kiri: Mata Reaktif Companion */}
       <div className="flex items-center justify-start shrink-0">
@@ -377,8 +389,8 @@ export const Mode6TopNav: React.FC<Mode6TopNavProps> = ({
                     style={isActive ? { color: '#F4F4F5' } : undefined}
                     className={`relative rounded-full leading-none tracking-tight transition-all duration-150 cursor-pointer whitespace-nowrap flex items-center justify-center ${
                       isActive
-                        ? 'px-2.5 py-[4px] text-[10px] font-semibold'
-                        : 'px-[7px] py-[4px] text-[10px] text-white/50 hover:text-white/90 font-medium'
+                        ? 'px-2.5 py-[4.5px] font-display text-[10px] font-semibold'
+                        : 'px-[7px] py-[4.5px] text-[10px] text-white/50 hover:text-white/90 font-medium'
                     }`}
                   >
                     {isActive && (
@@ -411,12 +423,12 @@ export const Mode6TopNav: React.FC<Mode6TopNavProps> = ({
                       ) : null}
                       {/* Keep full accessible label in DOM for screen readers & E2E text matching without taking layout width */}
                       <span className="sr-only">{tab.label}</span>
-                      {tab.id === 'drop_zone' && dropZoneCount > 0 && (
+                      {tab.id === 'drop_zone' && em.dropZone && dropZoneCount > 0 && (
                         <span
-                          className={`px-1 py-[1px] rounded-full text-[8px] font-mono leading-none tabular-nums ${
+                          className={`px-1.5 py-[1px] rounded-full text-[9.5px] font-display leading-none tabular-nums ${
                             isActive
-                              ? 'bg-white/[0.20] text-[#F4F4F5] font-bold'
-                              : 'bg-white/[0.18] text-white/90'
+                              ? 'bg-white/[0.20] text-[#F4F4F5] font-semibold'
+                              : 'bg-white/[0.18] text-white/90 font-medium'
                           }`}
                         >
                           {dropZoneCount}
@@ -433,7 +445,7 @@ export const Mode6TopNav: React.FC<Mode6TopNavProps> = ({
 
       {/* Kanan: Chip <= 5m + Cincin Baterai Lingkaran (Auto-Hide di Control Center) + Settings + Collapse */}
       <div className="flex items-center justify-end gap-1 shrink-0 min-w-0">
-        {upcomingReminderBadge && currentMode !== 'expanded_calendar' && (
+        {em.calendar && upcomingReminderBadge && currentMode !== 'expanded_calendar' && (
           <button
             type="button"
             data-header-reminder-chip="true"
@@ -456,7 +468,7 @@ export const Mode6TopNav: React.FC<Mode6TopNavProps> = ({
                     color: '#FB7185',
                   }
             }
-            className="inline-flex items-center gap-1 h-[20px] px-1.5 rounded-full border text-[9.5px] font-mono font-semibold tabular-nums leading-normal cursor-pointer hover:brightness-110 active:scale-95 transition-all shrink-0 max-w-[78px]"
+            className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full border text-[10px] font-display font-semibold tabular-nums leading-normal cursor-pointer hover:brightness-110 active:scale-95 transition-all shrink-0 max-w-[88px]"
             title={`Segera (${upcomingReminderBadge.remainingMinutes}m): ${upcomingReminderBadge.title} — Klik untuk buka Jadwal`}
           >
             <CalendarDays className="w-2.5 h-2.5 shrink-0" />
@@ -575,16 +587,16 @@ export const Mode6TopNav: React.FC<Mode6TopNavProps> = ({
                         isInstallingUpdate ? 'animate-pulse' : ''
                       }`}
                     />
-                    <span className="text-[10px] font-semibold text-white leading-none">
+                    <span className="font-display text-[10.5px] font-semibold text-white leading-none">
                       Update v{availableUpdateVersion}
                     </span>
                   </div>
                   <div
-                    className={`text-[9px] mt-0.5 leading-none tabular-nums ${
+                    className={`text-[10px] mt-1 leading-none tabular-nums ${
                       installErrorText
                         ? isMonochrome
                           ? 'text-white/85'
-                          : 'text-rose-300/90'
+                          : 'text-[var(--casa-danger)]'
                         : 'text-white/60'
                     }`}
                   >

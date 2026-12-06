@@ -239,7 +239,7 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
               }`}
               aria-hidden="true"
             />
-            <span className="text-[10px] font-medium text-white/65 truncate">
+            <span className="font-display text-[10.5px] font-semibold text-white/75 truncate">
               {activeFocusTask
                 ? activeFocusTask.text
                 : timer.mode === 'focus'
@@ -273,7 +273,7 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
                     ? 'var(--casa-rest, #10B981)'
                     : 'var(--casa-timer, #F59E0B)',
               }}
-              className="text-[9px] font-mono tabular-nums shrink-0 opacity-85"
+              className="text-[10px] font-display font-medium tabular-nums shrink-0 opacity-85"
             >
               {timer.isActive
                 ? `${Math.round(progressPercent)}% · ends ${endClockLabel}`
@@ -440,15 +440,13 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
                         ? 'var(--casa-rest, #10B981)'
                         : 'var(--casa-timer, #F59E0B)',
                   }}
-                  className="text-[11px] font-bold tabular-nums group-hover:scale-105 transition-transform"
+                  className="font-display text-[10.5px] font-semibold tabular-nums group-hover:scale-105 transition-transform"
                 >
                   {Math.round(progressPercent)}%
                 </span>
               )}
               <span
-                className={`${
-                  showProgressPercent ? 'text-[8px]' : 'text-[9.5px]'
-                } uppercase tracking-widest text-white/50 font-semibold`}
+                className="font-display text-[9.5px] uppercase tracking-wider text-white/55 font-semibold"
               >
                 {timer.mode === 'focus' ? 'Focus' : 'Rest'}
               </span>
@@ -482,9 +480,9 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
                   }}
                   onBlur={commitCustomMinutes}
                   aria-label="Custom focus minutes"
-                  className="w-16 h-7 text-[20px] font-bold font-sans tracking-tight tabular-nums text-center text-white bg-white/[0.10] border border-white/25 rounded-lg outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  className="w-16 h-7 text-[18px] font-semibold font-display tracking-tight tabular-nums text-center text-white bg-white/[0.10] border border-white/25 rounded-lg outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
-                <span className="text-[11px] text-white/55 font-medium">min</span>
+                <span className="text-[10.5px] text-white/55 font-medium">min</span>
               </div>
             ) : (
               <button
@@ -495,8 +493,8 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
               >
                 <span
                   style={isFinished ? { color: 'var(--casa-rest, #10B981)' } : undefined}
-                  className={`font-sans leading-none font-bold tracking-tight tabular-nums ${
-                    isLongDuration ? 'text-[21px]' : 'text-[24px]'
+                  className={`font-display leading-none font-semibold tracking-tight tabular-nums ${
+                    isLongDuration ? 'text-[19px]' : 'text-[21px]'
                   } ${isFinished ? 'animate-pulse' : 'text-white'}`}
                 >
                   {formattedRemaining}
@@ -524,7 +522,7 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
                       playChimeCue('tap');
                       onSelectPreset(preset.mins, preset.mode);
                     }}
-                    className={`h-[19px] px-2 rounded-full text-[9.5px] font-medium tabular-nums transition-all cursor-pointer active:scale-95 border ${
+                    className={`h-[21px] px-2.5 rounded-full font-display text-[10px] font-medium tabular-nums transition-all cursor-pointer active:scale-95 border ${
                       isSelected
                         ? 'bg-white/[0.16] border-white/25 text-white'
                         : 'bg-[#0d0d10] border-white/[0.08] text-white/55 hover:text-white hover:bg-white/[0.08]'
@@ -587,11 +585,11 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
       {/* SISI KANAN (274px × 135px): TIME-BLOCKING PLANNER & CHECKLIST */}
       <div className="flex flex-col h-full min-h-0 min-w-0 justify-between">
         {/* Top Row: Time-Block Header */}
-        <div className="flex items-center justify-between h-4 mb-1 shrink-0">
-          <span className="text-[10px] font-semibold text-white/75 tracking-tight">
+        <div className="flex items-center justify-between h-4 mb-1.5 shrink-0">
+          <span className="font-display text-[10.5px] font-semibold text-white/80 tracking-tight">
             Time-Blocking &amp; Tasks
           </span>
-          <span className="text-[9px] font-mono tabular-nums px-1.5 py-[1px] rounded-full bg-white/[0.08] text-white/60">
+          <span className="font-display text-[10px] font-medium tabular-nums px-1.5 py-[1px] rounded-full bg-white/[0.08] text-white/65">
             {completedCount}/{todos.length}
           </span>
         </div>
@@ -637,7 +635,7 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
                       ? { borderColor: 'var(--casa-timer, #F59E0B)' }
                       : undefined
                   }
-                  className={`group h-[23px] px-1.5 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`group h-[26px] px-2 rounded-lg flex items-center gap-1.5 cursor-pointer transition-colors focus-within:bg-white/[0.07] ${
                     todo.completed
                       ? 'bg-transparent opacity-45 hover:opacity-70'
                       : isPinnedActive
@@ -656,7 +654,17 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
                     {todo.completed && <Check className="w-2.5 h-2.5 stroke-[3]" />}
                   </span>
 
-                  {/* Time-Block Badge / Inline Time Editor */}
+                  {/* Task Text (Full width priority; actions reveal cleanly on hover/focus) */}
+                  <span
+                    className={`flex-1 min-w-0 truncate text-[10.5px] leading-snug tracking-tight ${
+                      todo.completed ? 'line-through text-white/45' : 'text-white/90'
+                    }`}
+                    title={todo.text}
+                  >
+                    {todo.text}
+                  </span>
+
+                  {/* Inline Time Editor or Scheduled Badge */}
                   {isEditingThisTime ? (
                     <input
                       type="text"
@@ -678,50 +686,38 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
                           setEditingTimeId(null);
                         }
                       }}
-                      className="w-[38px] h-[16px] px-1 rounded text-[9px] font-mono tabular-nums bg-white/[0.15] border border-white/30 text-white outline-none shrink-0"
+                      className="w-[44px] h-[18px] px-1 rounded text-[10px] font-mono tabular-nums bg-white/[0.15] border border-white/30 text-white outline-none shrink-0"
                     />
-                  ) : (
+                  ) : todo.scheduledTime ? (
                     <button
                       type="button"
                       onClick={(e) => openTaskTimeEditor(todo, e)}
-                      title={
-                        todo.scheduledTime
-                          ? `Target Selesai: Until ${todo.scheduledTime} (klik untuk ubah)`
-                          : 'Atur Target Selesai (Until HH:MM)'
-                      }
-                      className={`h-[16px] px-1 rounded text-[8.5px] font-mono tabular-nums inline-flex items-center gap-0.5 shrink-0 transition-all cursor-pointer ${
-                        todo.scheduledTime
-                          ? 'bg-white/[0.10] text-white/80 hover:bg-white/[0.18]'
-                          : 'text-white/25 hover:text-white/75 opacity-0 group-hover:opacity-100'
-                      }`}
+                      title={`Target Selesai: ${todo.scheduledTime} (klik untuk ubah)`}
+                      className="h-[18px] px-1.5 rounded font-display text-[10px] font-medium tabular-nums inline-flex items-center gap-0.5 shrink-0 bg-white/[0.09] text-white/80 hover:bg-white/[0.18] transition-colors cursor-pointer"
                     >
-                      {todo.scheduledTime ? (
-                        <>
-                          <span className="font-sans text-[7.5px] text-white/45">until</span>
-                          <span>{todo.scheduledTime}</span>
-                        </>
-                      ) : (
-                        <Clock className="w-2.5 h-2.5" />
-                      )}
+                      <span>{todo.scheduledTime}</span>
                     </button>
-                  )}
+                  ) : null}
 
-                  {/* Task Text */}
-                  <span
-                    className={`flex-1 min-w-0 truncate text-[10.5px] leading-none tracking-tight ${
-                      todo.completed ? 'line-through text-white/45' : 'text-white/90'
-                    }`}
-                    title={todo.text}
-                  >
-                    {todo.text}
-                  </span>
-
-                  {/* Pin & Delete Micro Buttons */}
+                  {/* Secondary Actions: Time / Pin / Delete (revealed on hover or focus-within) */}
                   <div
-                    className={`flex items-center gap-0.5 shrink-0 transition-opacity ${
-                      isPinnedActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                    className={`flex items-center gap-0.5 shrink-0 transition-all ${
+                      isPinnedActive
+                        ? 'opacity-100'
+                        : 'opacity-0 max-w-0 overflow-hidden group-hover:opacity-100 group-hover:max-w-[72px] group-focus-within:opacity-100 group-focus-within:max-w-[72px]'
                     }`}
                   >
+                    {!isEditingThisTime && !todo.scheduledTime && (
+                      <button
+                        type="button"
+                        onClick={(e) => openTaskTimeEditor(todo, e)}
+                        title="Atur Target Selesai (Until HH:MM)"
+                        aria-label="Atur jam selesai tugas"
+                        className="p-0.5 rounded text-white/45 hover:text-white hover:bg-white/[0.10] cursor-pointer transition-colors"
+                      >
+                        <Clock className="w-3 h-3" />
+                      </button>
+                    )}
                     {!todo.completed && (
                       <button
                         type="button"
@@ -746,7 +742,7 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
                             : 'border-transparent text-white/45 hover:text-white hover:bg-white/[0.10]'
                         }`}
                       >
-                        <Pin className="w-2.5 h-2.5" />
+                        <Pin className="w-3 h-3" />
                       </button>
                     )}
                     {onDeleteTodo && (
@@ -758,9 +754,9 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
                           playChimeCue('tap');
                         }}
                         title="Hapus tugas"
-                        className="p-0.5 rounded text-white/40 hover:text-[var(--casa-danger)] hover:bg-white/[0.10] cursor-pointer"
+                        className="p-0.5 rounded text-white/45 hover:text-[var(--casa-danger)] hover:bg-white/[0.10] cursor-pointer"
                       >
-                        <X className="w-2.5 h-2.5" />
+                        <X className="w-3 h-3" />
                       </button>
                     )}
                   </div>
@@ -798,7 +794,7 @@ export const ProductivitySplitView: React.FC<ProductivitySplitViewProps> = ({
             onKeyDown={(e) => e.stopPropagation()}
             placeholder="HH:MM"
             title="Target Selesai (Until HH:MM) — contoh: 23:00. Durasi fokus otomatis dihitung hingga jam ini."
-            className="w-[38px] bg-white/[0.05] focus:bg-white/[0.10] rounded px-1 py-0.5 text-[9px] font-mono tabular-nums text-white/80 placeholder-white/25 text-center outline-none shrink-0"
+            className="w-[44px] bg-white/[0.05] focus:bg-white/[0.10] rounded px-1 py-0.5 text-[10px] font-mono tabular-nums text-white/80 placeholder-white/25 text-center outline-none shrink-0"
           />
           <button
             type="submit"
